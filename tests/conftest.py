@@ -78,3 +78,10 @@ def k(anon):
 def dev(k):
     assert k.post("/developer/api/masuk", {"password": PASSWORD_DEV}).status_code == 200
     return k
+
+
+def pytest_runtest_logreport(report):
+    """Di GitHub Actions, tampilkan uji yang gagal sebagai anotasi."""
+    if report.failed and os.environ.get("GITHUB_ACTIONS"):
+        ringkas = str(report.longrepr)[-1800:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+        print(f"\n::error title={report.nodeid}::{ringkas}", file=sys.__stdout__, flush=True)

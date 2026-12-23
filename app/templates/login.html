@@ -1,0 +1,15 @@
+{% extends "dasar.html" %}
+{% block judul %}Masuk ke FYYPASS{% endblock %}
+{% block skrip %}<script type="module" src="/static/js/login.js"></script>{% endblock %}
+{% block badan %}
+<liquid-glass class="gerbang" backdrop="/static/img/terasering.jpg" dim="0.22">
+  <form glass id="masuk" novalidate>
+    <span class="merek"><img src="/static/img/logo.svg" alt="" width="32" height="32">FYYPASS</span>
+    <h1>Masuk ke ruang kerjamu</h1>
+    <p class="galat" role="alert" hidden></p>
+    <label class="kolom"><span>Username</span><input class="isian" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus></label>
+    <label class="kolom"><span>Password</span><span class="relatif"><input class="isian" name="password" type="password" autocomplete="current-password"><button type="button" class="ikon" id="lihat" aria-label="Tampilkan password"><i class="fa-solid fa-eye"></i></button></span></label>
+    <button class="tb">Masuk</button>
+  </form>
+</liquid-glass>
+{% endblock %}

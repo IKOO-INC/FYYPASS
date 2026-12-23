@@ -1,0 +1,8 @@
+{% extends "kerangka.html" %}
+{% set aktif = "beranda" %}
+{% block judul %}Dashboard · FYYPASS{% endblock %}
+{% block gaya %}<link rel="stylesheet" href="/static/css/halaman.css">{% endblock %}
+{% block skrip %}<script type="module" src="/static/js/beranda.js"></script>{% endblock %}
+{% block utama %}
+<h1 class="sr">Dashboard</h1><div id="isi"></div>
+{% endblock %}

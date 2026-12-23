@@ -1,0 +1,10 @@
+{% extends "kerangka.html" %}
+{% set aktif = "galeri" %}
+{% block judul %}Galeri · FYYPASS{% endblock %}
+{% block gaya %}<link rel="stylesheet" href="/static/css/halaman.css">{% endblock %}
+{% block skrip %}<script type="module" src="/static/js/galeri.js"></script>{% endblock %}
+{% block utama %}
+<div class="kepala"><h1>Galeri</h1><div class="aksi"><button class="tb utama" id="unggah"><i class="fa-solid fa-arrow-up-from-bracket"></i>Unggah</button></div></div>
+<div class="alat"><div class="pilihan" id="jenis"></div><div class="saring"><i class="fa-solid fa-magnifying-glass"></i><input class="isian" id="saring" type="search" placeholder="Saring nama atau tag" aria-label="Saring media"></div><div id="album"></div></div>
+<div id="galeri"></div>
+{% endblock %}

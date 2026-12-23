@@ -1,0 +1,28 @@
+{% extends "dasar.html" %}
+{% set menu = [("/", "beranda", "Dashboard", "fa-house", "Beranda"), ("/sandi", "sandi", "Sandi", "fa-key", "Sandi"), ("/catatan", "catatan", "Catatan", "fa-note-sticky", "Catatan"), ("/galeri", "galeri", "Galeri", "fa-images", "Galeri"), ("/keuangan", "keuangan", "Keuangan", "fa-scale-balanced", "Keuangan"), ("/developer", "developer", "Developer", "fa-terminal", "")] %}
+{% block badan %}
+<liquid-glass class="sisi" backdrop="/static/img/terasering-sisi.jpg" dim="0.5">
+  <a class="merek" href="/"><img src="/static/img/logo.svg" alt="" width="32" height="32"><span>FYYPASS</span></a>
+  <nav aria-label="Menu utama">
+    {% for url, id, nama, ikon, _ in menu %}
+    <a href="{{ url }}" title="{{ nama }}" {% if id == aktif %}glass aria-current="page"{% endif %}><i class="fa-solid {{ ikon }}"></i><span>{{ nama }}</span></a>
+    {% endfor %}
+  </nav>
+</liquid-glass>
+<div class="badan">
+  <header class="atas">
+    <button class="tb pilih-usaha" id="pilih-usaha" aria-haspopup="menu"><span class="potong">Memuat…</span><i class="fa-solid fa-chevron-down"></i></button>
+    <button class="tb cari" id="cari" aria-label="Cari"><i class="fa-solid fa-magnifying-glass"></i><span>Cari apa saja</span><kbd>Ctrl K</kbd></button>
+    <button class="wajah" id="profil" aria-label="Menu profil" aria-haspopup="menu">F</button>
+  </header>
+  {% if session.lemah %}
+  <div class="pita" id="pita-lemah"><span>Password masih sementara dan mudah ditebak.</span><button type="button">Ganti sekarang</button></div>
+  {% endif %}
+  <main>{% block utama %}{% endblock %}</main>
+</div>
+<liquid-glass class="bawah" backdrop="/static/img/terasering-pita.jpg" dim="0.6">
+  {% for url, id, nama, ikon, pendek in menu if pendek %}
+  <a href="{{ url }}" {% if id == aktif %}glass aria-current="page"{% endif %}><i class="fa-solid {{ ikon }}"></i>{{ pendek }}</a>
+  {% endfor %}
+</liquid-glass>
+{% endblock %}

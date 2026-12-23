@@ -1,0 +1,8 @@
+{% extends "kerangka.html" %}
+{% set aktif = "developer" %}
+{% block judul %}Developer · FYYPASS{% endblock %}
+{% block gaya %}<link rel="stylesheet" href="/static/css/halaman.css">{% endblock %}
+{% block skrip %}<script type="module" src="/static/js/developer.js"></script>{% endblock %}
+{% block utama %}
+<div class="kepala"><h1>Developer</h1><div class="aksi" id="aksi"></div></div><div id="developer" data-terbuka="{{ 1 if terbuka else 0 }}"></div>
+{% endblock %}

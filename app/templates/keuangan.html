@@ -1,0 +1,10 @@
+{% extends "kerangka.html" %}
+{% set aktif = "keuangan" %}
+{% block judul %}Keuangan · FYYPASS{% endblock %}
+{% block gaya %}<link rel="stylesheet" href="/static/css/halaman.css">{% endblock %}
+{% block skrip %}<script type="module" src="/static/js/keuangan.js"></script>{% endblock %}
+{% block utama %}
+<div class="kepala"><h1>{{ daftar_tab[tab] }}</h1><div class="aksi" id="aksi"></div></div>
+<nav class="tab" aria-label="Menu keuangan">{% for id, nama in daftar_tab.items() %}<a href="/keuangan/{{ id }}" {% if id == tab %}aria-current="page"{% endif %}>{{ nama }}</a>{% endfor %}</nav>
+<div id="keuangan" data-tab="{{ tab }}"></div>
+{% endblock %}

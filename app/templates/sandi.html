@@ -1,0 +1,12 @@
+{% extends "kerangka.html" %}
+{% set aktif = "sandi" %}
+{% block judul %}Sandi · FYYPASS{% endblock %}
+{% block gaya %}<link rel="stylesheet" href="/static/css/halaman.css">{% endblock %}
+{% block skrip %}<script type="module" src="/static/js/sandi.js"></script>{% endblock %}
+{% block utama %}
+<div class="kepala"><h1>Sandi</h1><div class="aksi"><button class="tb utama" id="tambah"><i class="fa-solid fa-plus"></i>Tambah sandi</button></div></div>
+<div class="alat"><div class="saring"><i class="fa-solid fa-magnifying-glass"></i><input class="isian" id="saring" type="search" placeholder="Saring judul, username, host" aria-label="Saring sandi"></div>
+<div class="gulir"><div class="pilihan" id="kategori"></div></div></div>
+<section class="panel" id="daftar"></section>
+<script type="application/json" id="data-kategori">{{ kategori|tojson }}</script>
+{% endblock %}

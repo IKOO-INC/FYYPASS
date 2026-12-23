@@ -1,0 +1,8 @@
+{% extends "kerangka.html" %}
+{% set aktif = "catatan" %}
+{% block judul %}Catatan · FYYPASS{% endblock %}
+{% block gaya %}<link rel="stylesheet" href="/static/css/halaman.css">{% endblock %}
+{% block skrip %}<script type="module" src="/static/js/catatan.js"></script>{% endblock %}
+{% block utama %}
+<h1 class="sr">Catatan</h1><div class="catatan panel" id="catatan"></div>
+{% endblock %}

@@ -44,6 +44,12 @@ Lupa password? Ganti hash-nya di Vercel lalu deploy ulang. Hash baru mengalahkan
 
 Browser meminta tanda tangan ke server, lalu mengirim berkas langsung ke Cloudinary. Kalau satu slot gagal, slot berikutnya dicoba berurutan: A, B, C untuk foto dan D, E, F, G untuk video. Kunci API secret tidak pernah sampai ke browser.
 
+## Galeri pribadi
+
+Buka lewat Galeri lalu **Pribadi**. Selalu meminta password login, dan terkunci lagi setelah 5 menit tidak dipakai. Isinya tidak muncul di galeri biasa, dashboard, maupun pencarian.
+
+Berkasnya disimpan di Cloudinary dengan tipe `authenticated`, jadi hanya terbuka lewat alamat bertanda tangan yang dibuat server setelah galeri dibuka. Alamat itu tidak punya masa berlaku: siapa pun yang menerima salinannya tetap bisa membuka berkas tersebut. Memindahkan media masuk atau keluar mengubah tipe berkasnya, sehingga alamat lama tidak berlaku lagi.
+
 ## Struktur
 
 ```

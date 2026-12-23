@@ -1,1 +1,60 @@
 # FYYPASS
+
+Ruang kerja pribadi: sandi terenkripsi, catatan, galeri, dan pembukuan beberapa usaha. Flask di Vercel, data di MongoDB Atlas, media di Cloudinary.
+
+## Environment variables
+
+| Nama | Isi |
+| --- | --- |
+| `MONGO_URI` | Connection string MongoDB Atlas. Network Access harus mengizinkan `0.0.0.0/0` karena alamat IP Vercel berubah-ubah. |
+| `MONGO_DB_NAME` | Nama database, bawaan `fyypass` |
+| `SECRET_KEY` | Teks acak minimal 32 karakter untuk cookie sesi |
+| `VAULT_KEY` | Kunci AES 32 byte (hex atau base64). **Simpan salinannya.** Kalau hilang, semua sandi tidak bisa dibuka lagi, termasuk dari backup. |
+| `APP_USERNAME` | Username login |
+| `APP_PASSWORD_HASH` | Hash werkzeug password login |
+| `DEV_PASSWORD_HASH` | Hash werkzeug password halaman Developer |
+| `CLOUDINARY_{A..G}_CLOUD_NAME` | Slot A, B, C untuk foto; D, E, F, G untuk video |
+| `CLOUDINARY_{A..G}_API_KEY` | |
+| `CLOUDINARY_{A..G}_API_SECRET` | |
+
+Deploy ulang setelah mengubah nilai. Contoh daftar lengkap ada di `.env.example`.
+
+Membuat hash password dan kunci:
+
+```bash
+python -c "from werkzeug.security import generate_password_hash as h; print(h(input('Password: ')))"
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Lupa password? Ganti hash-nya di Vercel lalu deploy ulang. Hash baru mengalahkan password yang pernah diganti dari aplikasi.
+
+## Unggah media
+
+Browser meminta tanda tangan ke server, lalu mengirim berkas langsung ke Cloudinary. Kalau satu slot gagal, slot berikutnya dicoba berurutan: A, B, C untuk foto dan D, E, F, G untuk video. Kunci API secret tidak pernah sampai ke browser.
+
+## Struktur
+
+```
+api/index.py        entrypoint Vercel
+app/routes/         satu blueprint per fitur
+app/services/       CloudinaryPool, Vault, DbManager, akuntansi, ekspor
+app/templates/      halaman Jinja
+public/static/      CSS, JS, font, ikon, emoji
+tests/              pytest
+scripts/            pembuat aset (font emoji, gambar emoji)
+```
+
+## Uji
+
+```bash
+pip install -r requirements-dev.txt
+pytest -q tests
+```
+
+Tanpa `TEST_MONGO_URI` uji memakai mongomock. GitHub Actions menjalankannya dengan MongoDB 7.
+
+## Lisensi pihak ketiga
+
+- Efek kaca: [liquid-glass](https://github.com/MuhammadaliMS/liquid-glass), MIT
+- Ikon: Font Awesome Free. Font: Plus Jakarta Sans, OFL
+- Gambar emoji milik Apple (lewat `emoji-datasource-apple`) dan tidak dilisensikan untuk penggunaan komersial. Repo dan aplikasi ini untuk pemakaian pribadi.

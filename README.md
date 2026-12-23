@@ -1,6 +1,6 @@
 # FYYPASS
 
-Ruang kerja pribadi: sandi terenkripsi, catatan, galeri, dan pembukuan beberapa usaha. Flask di Vercel, data di MongoDB Atlas, media di Cloudinary.
+Ruang kerja pribadi: sandi terenkripsi, kalender, jadwal project, catatan, bookmark, galeri, dan pembukuan beberapa usaha. Flask di Vercel, data di MongoDB Atlas, media di Cloudinary.
 
 ## Environment variables
 
@@ -54,12 +54,20 @@ Berkasnya disimpan di Cloudinary dengan tipe `authenticated`, jadi hanya terbuka
 
 **Catat jurnal** menampilkan daftar jenis transaksi. Cukup isi satu nominal; akun debit dan kredit ditentukan preset di `app/services/preset.py`. Akun dicocokkan dengan bagan akun tiap usaha lewat peran, nama, lalu kode, dan preset yang akunnya tidak ada tidak ditampilkan. Transaksi dengan lebih dari dua akun dicatat lewat **Jurnal manual**.
 
+## Kalender, project, dan bookmark
+
+Semuanya tersimpan di MongoDB (koleksi `events`, `tasks`, `bookmarks`) dan ikut dalam backup di halaman Developer.
+
+- **Kalender**: acara sepanjang hari atau berjam, beberapa hari, enam warna, dan berulang (harian sampai tahunan). Satu tanggal dari acara berulang bisa dihapus tanpa menghapus sisanya. Acara bulanan tanggal 31 dilewati di bulan yang tidak punya tanggal itu. Belum ada notifikasi dan belum tersambung ke Google Calendar.
+- **Jadwal Project**: nama task, dari siapa, project, status, mulai, tenggat, dan rincian. Tenggat ikut tampil di kalender. Ketik `@` di rincian untuk merujuk media galeri atau catatan; media pribadi tidak muncul di saran.
+- **Bookmark**: link `http` dan `https` dengan kategori dan tag. Link berbintang tampil di dashboard.
+
 ## Struktur
 
 ```
 api/index.py        entrypoint Vercel
 app/routes/         satu blueprint per fitur
-app/services/       CloudinaryPool, Vault, DbManager, akuntansi, ekspor
+app/services/       CloudinaryPool, Vault, DbManager, akuntansi, kalender, ekspor
 app/templates/      halaman Jinja
 public/static/      CSS, JS, font, ikon, emoji
 tests/              pytest

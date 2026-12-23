@@ -50,6 +50,10 @@ Buka lewat Galeri lalu **Pribadi**. Selalu meminta password login, dan terkunci 
 
 Berkasnya disimpan di Cloudinary dengan tipe `authenticated`, jadi hanya terbuka lewat alamat bertanda tangan yang dibuat server setelah galeri dibuka. Alamat itu tidak punya masa berlaku: siapa pun yang menerima salinannya tetap bisa membuka berkas tersebut. Memindahkan media masuk atau keluar mengubah tipe berkasnya, sehingga alamat lama tidak berlaku lagi.
 
+## Preset jurnal
+
+**Catat jurnal** menampilkan daftar jenis transaksi. Cukup isi satu nominal; akun debit dan kredit ditentukan preset di `app/services/preset.py`. Akun dicocokkan dengan bagan akun tiap usaha lewat peran, nama, lalu kode, dan preset yang akunnya tidak ada tidak ditampilkan. Transaksi dengan lebih dari dua akun dicatat lewat **Jurnal manual**.
+
 ## Struktur
 
 ```

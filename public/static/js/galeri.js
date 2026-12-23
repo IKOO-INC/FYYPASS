@@ -1,9 +1,9 @@
-import { $, Galat, api, coba, cocok, h, ikon, kirim, kolom, kosong, modal, muat, pilih, salin, tanggal, toast, tombol, tombolIkon, ukuran, yakin } from './inti.js';
+import { $, Galat, api, coba, cocok, h, ikon, kirim, kolom, kosong, menu, modal, muat, pilih, salin, tanggal, toast, tombol, tombolIkon, ukuran, yakin } from './inti.js';
 import './kerangka.js';
-import { durasi, mini, ubin } from './media.js';
+import { besar, durasi, mini, ubin, unduhan } from './media.js';
 
 let data = [], jenis = new URLSearchParams(location.search).get('jenis') || 'semua', album = '';
-const wadah = $('#galeri'), saring = $('#saring');
+const wadah = $('#galeri'), pribadi = 'pribadi' in wadah.dataset, saring = $('#saring');
 const semuaAlbum = () => [...new Set(data.map((m) => m.album).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
 const tersaring = () => data.filter((m) => (jenis === 'semua' || m.jenis === jenis) && (!album || m.album === album) && cocok(saring.value, m.nama, m.tag.join(' '), m.album));
 
@@ -14,6 +14,7 @@ function gambar() {
   $('#album').replaceChildren(...(daftarAlbum.length ? [pilih({ 'aria-label': 'Album', onchange: (e) => { album = e.target.value; gambar(); } }, [['', 'Semua album'], ...daftarAlbum.map((a) => [a, a])], album)] : []));
   const tampil = tersaring();
   if (!tampil.length) return wadah.replaceChildren(h('div', { class: 'panel' }, data.length ? kosong(null, 'Tidak ada yang cocok', 'Ubah saringan untuk melihat media lain.')
+    : pribadi ? kosong('🔒', 'Belum ada media pribadi', 'Unggah langsung ke sini, atau buka media di galeri biasa lalu pilih Pindahkan ke pribadi.', tombol('Unggah foto atau video', () => bukaUnggah(), { kelas: 'utama', gambar: 'arrow-up-from-bracket' }))
     : kosong('📷', 'Galeri masih kosong', 'Foto disimpan di slot A sampai C, video di slot D sampai G.', tombol('Unggah foto atau video', () => bukaUnggah(), { kelas: 'utama', gambar: 'arrow-up-from-bracket' }))));
   const kelompok = new Map();
   for (const m of tampil) {
@@ -49,7 +50,7 @@ async function unggahSatu(berkas, isian, lapor) {
   const gagal = [];
   let hasil, t, sebab = '';
   while (!hasil) {
-    try { t = await kirim('/api/media/tanda-tangan', { jenis: jenisB, gagal }); }
+    try { t = await kirim('/api/media/tanda-tangan', { jenis: jenisB, gagal, pribadi }); }
     catch (e) { if (e.kode === 'slot_habis' && sebab) e.message += ` Jawaban terakhir: ${sebab}.`; throw e; }
     const slot = t.slot.toUpperCase();
     lapor(`Slot ${slot}`, 0);
@@ -65,21 +66,22 @@ async function unggahSatu(berkas, isian, lapor) {
   }
 }
 
+let sibuk = false, terkunci = pribadi;
 function bukaUnggah(awal = []) {
   const masukan = h('input', { type: 'file', accept: 'image/*,video/*', multiple: true, class: 'sr', onchange: () => { tambah(masukan.files); masukan.value = ''; } });
   const alb = h('input', { class: 'isian', value: album, placeholder: 'Tanpa album', list: 'saran-album', maxlength: 60 }), tag = h('input', { class: 'isian', placeholder: 'Pisahkan dengan koma' });
   const daftar = h('ul', { class: 'antre' });
   const lepas = h('label', { class: 'lepas', ondragover: (e) => { e.preventDefault(); lepas.classList.add('jatuh'); }, ondragleave: () => lepas.classList.remove('jatuh'), ondrop: (e) => { e.preventDefault(); lepas.classList.remove('jatuh'); tambah(e.dataTransfer.files); } },
     ikon('arrow-up-from-bracket'), h('b', {}, 'Pilih foto atau video'), h('span', { class: 'redup kecil' }, 'Boleh lebih dari satu, atau seret berkas ke sini'), masukan);
-  const antrean = []; let sibuk = false;
+  const antrean = [];
   async function jalankan() {
     if (sibuk) return; sibuk = true;
     let sukses = 0; const galat = [];
     while (antrean.length) {
       const { berkas, el, ket, bar, isian } = antrean.shift();
       try {
-        const m = await unggahSatu(berkas, isian, (teks, p) => { ket.textContent = teks; bar.style.width = `${p * 100}%`; });
-        ket.textContent = `Tersimpan di slot ${m.slot.toUpperCase()}`; bar.style.width = '100%'; data.unshift(m); sukses++; gambar();
+        const m = await unggahSatu(berkas, isian, (teks, p) => { ket.textContent = teks; bar.style.width = `${p * 100}%`; dipakai(); });
+        ket.textContent = `Tersimpan di slot ${m.slot.toUpperCase()}`; bar.style.width = '100%'; sukses++; if (!terkunci) { data.unshift(m); gambar(); }
       } catch (e) { el.classList.add('gagal'); ket.textContent = 'Gagal'; galat.push(e.message); if (!(e instanceof Galat)) console.error(e); }
     }
     sibuk = false;
@@ -93,14 +95,14 @@ function bukaUnggah(awal = []) {
     }
     jalankan();
   }
-  const m = modal({ judul: 'Unggah ke galeri', isi: h('div', { class: 'formulir' }, h('div', { class: 'dua' }, kolom('Album', alb), kolom('Tag', tag)), h('datalist', { id: 'saran-album' }, semuaAlbum().map((a) => h('option', { value: a }))), lepas, daftar) });
+  const m = modal({ judul: pribadi ? 'Unggah ke galeri pribadi' : 'Unggah ke galeri', isi: h('div', { class: 'formulir' }, h('div', { class: 'dua' }, kolom('Album', alb), kolom('Tag', tag)), h('datalist', { id: 'saran-album' }, semuaAlbum().map((a) => h('option', { value: a }))), lepas, daftar) });
   m.el.addEventListener('cancel', (e) => { if (sibuk) { e.preventDefault(); toast('Tunggu sampai unggahan selesai.', 'galat'); } });
   m.el.querySelector('liquid-glass button').addEventListener('click', () => { if (sibuk) toast('Unggahan tetap berjalan. Jangan tutup halaman ini.'); });
   if (awal.length) tambah(awal);
 }
 $('#unggah').addEventListener('click', () => bukaUnggah());
 const utama = $('main');
-const adaBerkas = (e) => e.dataTransfer?.types.includes('Files') && !$('dialog[open]');
+const adaBerkas = (e) => !terkunci && e.dataTransfer?.types.includes('Files') && !$('dialog[open]');
 utama.addEventListener('dragover', (e) => { if (adaBerkas(e)) { e.preventDefault(); wadah.classList.add('jatuh'); } });
 utama.addEventListener('dragleave', () => wadah.classList.remove('jatuh'));
 utama.addEventListener('drop', (e) => { if (adaBerkas(e)) { e.preventDefault(); wadah.classList.remove('jatuh'); bukaUnggah(e.dataTransfer.files); } });
@@ -110,16 +112,27 @@ function lihat(m) {
   const kepala = h('header'), panggung = h('div', { class: 'panggung' }), kaki = h('footer');
   const d = h('dialog', { class: 'penampil', 'aria-label': 'Penampil media' }, kepala, panggung, kaki);
   const geser = (n) => { const isi = tersaring(), i = isi.indexOf(m) + n; if (isi[i]) { m = isi[i]; tampilkan(); } };
+  const lepaskan = (pesan) => { data = data.filter((x) => x !== m); d.close(); gambar(); toast(pesan); };
+  async function buang() {
+    if (!await yakin(`Hapus ${m.nama}?`, `Berkas dihapus dari Cloudinary slot ${m.slot.toUpperCase()} dan dari galeri. Tidak bisa dikembalikan.`)) return;
+    if (await cobaPribadi(() => api(`/api/media/${m.id}`, { metode: 'DELETE' }))) lepaskan('Media dihapus.');
+  }
+  async function pindahkan() {
+    if (!await (pribadi ? yakin('Kembalikan ke galeri?', 'Media muncul lagi di galeri, dashboard, dan pencarian. Siapa pun yang punya tautannya bisa membukanya.', { ya: 'Kembalikan', gaya: 'utama' })
+      : yakin('Pindahkan ke galeri pribadi?', 'Media hilang dari galeri, dashboard, dan pencarian. Tautan yang pernah kamu bagikan tidak berlaku lagi.', { ya: 'Pindahkan', gaya: 'utama' }))) return;
+    if (await cobaPribadi(() => kirim(`/api/media/${m.id}/pribadi`, { pribadi: !pribadi }))) lepaskan(pribadi ? 'Dikembalikan ke galeri.' : 'Dipindahkan ke galeri pribadi.');
+  }
   function tampilkan() {
     const isi = tersaring(), i = isi.indexOf(m);
     history.replaceState(null, '', `#${m.id}`);
     kepala.replaceChildren(h('div', {}, h('b', { class: 'potong', style: 'display:block' }, m.nama), m.album && h('span', { class: 'kecil', style: 'opacity:.75' }, m.album)),
-      tombolIkon('link', 'Salin tautan', () => salin(m.secure_url, 'Tautan disalin.')), h('a', { class: 'ikon', href: m.secure_url.replace('/upload/', '/upload/fl_attachment/'), 'aria-label': 'Unduh', title: 'Unduh' }, ikon('download')),
-      tombolIkon('pen', 'Ubah', () => ubah(m, tampilkan)), tombolIkon('trash', 'Hapus', async () => {
-        if (!await yakin(`Hapus ${m.nama}?`, `Berkas dihapus dari Cloudinary slot ${m.slot.toUpperCase()} dan dari galeri. Tidak bisa dikembalikan.`)) return;
-        if (await coba(() => api(`/api/media/${m.id}`, { metode: 'DELETE' }))) { data = data.filter((x) => x !== m); d.close(); gambar(); toast('Media dihapus.'); }
-      }), tombolIkon('xmark', 'Tutup', () => d.close()));
-    panggung.replaceChildren(m.jenis === 'video' ? h('video', { src: m.secure_url, controls: true, playsinline: true, poster: mini(m, 800), autoplay: true }) : h('img', { src: m.secure_url.replace('/upload/', '/upload/c_limit,w_2400,h_2400,q_auto,f_auto/'), alt: m.nama }),
+      h('a', { class: 'ikon', href: unduhan(m), 'aria-label': 'Unduh', title: 'Unduh' }, ikon('download')),
+      tombolIkon('ellipsis', 'Tindakan lain', (e) => menu(e.currentTarget, [
+        { gambar: 'pen', teks: 'Ubah', aksi: () => ubah(m, tampilkan) },
+        ...(pribadi ? [] : [{ gambar: 'link', teks: 'Salin tautan', aksi: () => salin(m.secure_url, 'Tautan disalin.') }]),
+        { gambar: pribadi ? 'lock-open' : 'lock', teks: pribadi ? 'Kembalikan ke galeri' : 'Pindahkan ke pribadi', aksi: pindahkan }, '-',
+        { gambar: 'trash', teks: 'Hapus', bahaya: true, aksi: buang }])), tombolIkon('xmark', 'Tutup', () => d.close()));
+    panggung.replaceChildren(m.jenis === 'video' ? h('video', { src: besar(m), ontimeupdate: dipakai, controls: true, playsinline: true, poster: mini(m, 800), autoplay: true }) : h('img', { src: besar(m), alt: m.nama }),
       i > 0 && tombolIkon('chevron-left', 'Sebelumnya', () => geser(-1), 'lalu') || '', i < isi.length - 1 && tombolIkon('chevron-right', 'Berikutnya', () => geser(1), 'lanjut') || '');
     kaki.replaceChildren(...[tanggal(m.dibuat), `Slot ${m.slot.toUpperCase()}`, ukuran(m.ukuran), m.lebar && `${m.lebar} × ${m.tinggi}`, m.durasi && durasi(m.durasi), m.tag.map((t) => `#${t}`).join(' ')].filter(Boolean).map((t) => h('span', {}, t)));
   }
@@ -132,7 +145,61 @@ function lihat(m) {
 function ubah(m, selesai) {
   const nama = h('input', { class: 'isian', value: m.nama, maxlength: 200 }), alb = h('input', { class: 'isian', value: m.album, maxlength: 60 }), tag = h('input', { class: 'isian', value: m.tag.join(', ') });
   modal({ judul: 'Ubah media', lebar: 440, isi: h('div', { class: 'formulir' }, kolom('Nama', nama), kolom('Album', alb), kolom('Tag', tag, 'Pisahkan dengan koma.')),
-    simpan: async () => { const r = await kirim(`/api/media/${m.id}`, { nama: nama.value, album: alb.value, tag: tag.value }, 'PUT'); Object.assign(m, { nama: r.nama, album: r.album, tag: r.tag }); gambar(); selesai(); } });
+    simpan: () => jaga(async () => { const r = await kirim(`/api/media/${m.id}`, { nama: nama.value, album: alb.value, tag: tag.value }, 'PUT'); Object.assign(m, { nama: r.nama, album: r.album, tag: r.tag }); gambar(); selesai(); }) });
 }
 saring.addEventListener('input', gambar);
-muat(wadah, () => api('/api/media'), (d) => { data = d; gambar(); const m = data.find((x) => x.id === location.hash.slice(1)); if (m) lihat(m); });
+
+// ---------------------------------------------------------------- kunci galeri pribadi
+const BATAS_DIAM = 5 * 60e3;  // sama dengan BATAS_IDLE_PRIBADI di server
+let terakhir = 0, perpanjangan = 0, denyut;
+/** Catat bahwa galeri pribadi masih dipakai, dan perpanjang sesi di server paling sering sekali semenit. */
+function dipakai() {
+  if (terkunci || !pribadi) return;
+  const kini = Date.now();
+  if (kini - terakhir > BATAS_DIAM) return kunci();
+  terakhir = kini;
+  if (kini - perpanjangan > 60e3) { perpanjangan = kini; denyut = jaga(() => kirim('/api/pribadi/perpanjang')).catch(() => {}); }
+}
+/** Bila server menyatakan galeri pribadi sudah terkunci, halaman ikut terkunci. */
+async function jaga(aksi) {
+  try { return await aksi(); }
+  catch (e) { if (e.kode === 'butuh_pribadi' && pribadi) { kunci(); e.kode = 'batal'; } throw e; }
+}
+const cobaPribadi = (aksi) => coba(() => jaga(aksi));
+function tampilkanAlat(ya) { for (const el of [$('.alat'), $('#unggah'), $('#kunci')]) el.hidden = !ya; }
+function kunci() {
+  // Tunggu perpanjangan yang masih di jalan supaya cookie-nya tidak menimpa kunci.
+  if (!terkunci) Promise.resolve(denyut).then(() => kirim('/api/pribadi/kunci')).catch(() => {});
+  terkunci = true; data = []; album = ''; saring.value = '';
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  tampilkanAlat(false);
+  const isian = h('input', { class: 'isian', type: 'password', autocomplete: 'current-password', 'aria-label': 'Password login', placeholder: 'Password login', required: true });
+  const tb = h('button', { class: 'tb utama' }, 'Buka');
+  wadah.replaceChildren(h('div', { class: 'panel' }, kosong('🔒', 'Galeri pribadi terkunci', 'Terkunci lagi sendiri setelah 5 menit tidak dipakai.',
+    h('form', { class: 'buka-pribadi', onsubmit: async (e) => {
+      e.preventDefault();
+      if (await coba(() => kirim('/api/pribadi/buka', { password: isian.value }), tb)) muatMedia(); else isian.select();
+    } }, isian, tb))));
+  if (matchMedia('(hover: hover)').matches) isian.focus({ preventScroll: true });
+}
+async function muatMedia() {
+  await muat(wadah, async () => {
+    try { return await api(pribadi ? '/api/media?pribadi=1' : '/api/media'); }
+    catch (e) { if (e.kode === 'butuh_pribadi') return null; throw e; }
+  }, (d) => {
+    if (!d) return kunci();
+    if (pribadi) { terkunci = false; terakhir = perpanjangan = Date.now(); tampilkanAlat(true); }
+    data = d; gambar();
+    const m = data.find((x) => x.id === location.hash.slice(1)); if (m) lihat(m);
+  });
+}
+if (pribadi) {
+  $('#kunci').addEventListener('click', kunci);
+  for (const n of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchmove']) addEventListener(n, dipakai, { passive: true, capture: true });
+  // Unggahan yang masih berjalan tidak diputus; galeri terkunci setelah selesai.
+  const periksa = () => { if (!terkunci && !sibuk && Date.now() - terakhir > BATAS_DIAM) kunci(); };
+  setInterval(periksa, 10e3);
+  document.addEventListener('visibilitychange', periksa);
+  addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+}
+muatMedia();

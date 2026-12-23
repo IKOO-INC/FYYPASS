@@ -1,5 +1,5 @@
 // Bilah atas: pemilih usaha, pencarian, profil. Diimpor oleh setiap halaman setelah login.
-import { $, api, coba, cocok, gambarEmoji, h, ikon, kirim, kolom, menu, modal, pilih, pilihEmoji, toast, tunda, yakin } from './inti.js';
+import { $, $$, api, coba, cocok, gambarEmoji, h, ikon, kirim, kolom, menu, modal, pilih, pilihEmoji, toast, tunda, yakin } from './inti.js';
 
 // ---------------------------------------------------------------- usaha
 export const usaha = api('/api/usaha');
@@ -43,11 +43,11 @@ usaha.then(({ daftar, aktif }) => {
 }).catch(() => { tbUsaha.replaceChildren(ikon('triangle-exclamation'), h('span', {}, 'Database belum terhubung')); tbUsaha.onclick = () => location.reload(); });
 
 // ---------------------------------------------------------------- pencarian
-const IKON = { sandi: 'key', catatan: 'note-sticky', media: 'image', jurnal: 'receipt' };
-const HALAMAN = [['/', 'Dashboard', 'house'], ['/sandi', 'Sandi', 'key'], ['/catatan', 'Catatan', 'note-sticky'], ['/galeri', 'Galeri', 'images'], ['/keuangan/jurnal', 'Jurnal umum', 'receipt'], ['/keuangan/laporan', 'Laporan keuangan', 'chart-line'], ['/developer', 'Developer', 'terminal']];
+const IKON = { sandi: 'key', catatan: 'note-sticky', media: 'image', jurnal: 'receipt', acara: 'calendar-days', task: 'list-check', bookmark: 'bookmark' };
+const HALAMAN = [['/', 'Dashboard', 'house'], ['/kalender', 'Kalender', 'calendar-days'], ['/project', 'Jadwal project', 'list-check'], ['/catatan', 'Catatan', 'note-sticky'], ['/bookmark', 'Bookmark', 'bookmark'], ['/sandi', 'Sandi', 'key'], ['/galeri', 'Galeri', 'images'], ['/keuangan/jurnal', 'Jurnal umum', 'receipt'], ['/keuangan/laporan', 'Laporan keuangan', 'chart-line'], ['/developer', 'Developer', 'terminal']];
 function bukaCari() {
   if ($('dialog[open]')) return;
-  const hasil = h('div', { class: 'hasil' }), isian = h('input', { placeholder: 'Cari sandi, catatan, media, atau jurnal', 'aria-label': 'Cari', enterkeyhint: 'search' });
+  const hasil = h('div', { class: 'hasil' }), isian = h('input', { placeholder: 'Cari catatan, task, acara, link, sandi…', 'aria-label': 'Cari', enterkeyhint: 'search' });
   const baris = (url, judul, ket, i) => h('a', { href: url }, ikon(i), h('div', {}, h('div', { class: 'potong' }, judul), ket && h('div', { class: 'potong redup kecil' }, ket)));
   const halaman = (q) => HALAMAN.filter(([, n]) => cocok(q, n)).map(([u, n, i]) => baris(u, n, '', i));
   let urut = 0;
@@ -97,6 +97,12 @@ $('#profil').addEventListener('click', (e) => menu(e.currentTarget, [
   { gambar: 'lock', teks: 'Ganti password login', aksi: () => gantiPassword() },
   { gambar: 'terminal', teks: 'Developer', aksi: () => { location.href = '/developer'; } },
   '-', { gambar: 'arrow-right-from-bracket', teks: 'Keluar', aksi: () => coba(async () => { await kirim('/api/keluar'); location.href = '/login'; }) }]));
+
+// Di HP, menu yang tidak muat di bilah bawah dikumpulkan di tombol Lainnya.
+$('#lainnya').addEventListener('click', (e) => {
+  const ada = new Set($$('.bawah a').map((a) => a.pathname));
+  menu(e.currentTarget, $$('.sisi nav a').filter((a) => !ada.has(a.pathname)).map((a) => ({ gambar: $('i', a).className.match(/fa-(?!solid)([\w-]+)/)[1], teks: a.textContent.trim(), pilih: a.hasAttribute('aria-current'), aksi: () => { location.href = a.href; } })));
+});
 
 const atas = $('.atas');
 addEventListener('scroll', () => atas.classList.toggle('tergulir', scrollY > 4), { passive: true });

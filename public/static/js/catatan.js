@@ -98,7 +98,13 @@ const ambil = () => { ul.replaceChildren(kerangka(6)); return muat(ul, () => api
 async function dariAlamat() {
   const id = location.hash.slice(1);
   if (id === 'baru') { history.replaceState(null, '', '/catatan'); return baru(); }
-  const c = data.find((x) => x.id === id); if (c) await buka(c);
+  let c = data.find((x) => x.id === id);
+  if (!c && id && !arsip) {  // mungkin sudah diarsipkan
+    const lain = await api('/api/catatan?arsip=1').catch(() => []);
+    c = lain.find((x) => x.id === id);
+    if (c && await simpan()) { arsip = true; folder = null; data = lain; gambarRak(); gambarDaftar(); }
+  }
+  if (c) await buka(c);
 }
 addEventListener('hashchange', dariAlamat);
 gambarKosong(); gambarRak(); ambil();

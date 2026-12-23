@@ -2,7 +2,7 @@ import { $, Galat, api, coba, h, hariIni, kirim, kolom, modal, muat, tanggal, to
 import { gantiPassword } from './kerangka.js';
 
 const akar = $('#developer'), API = '/developer/api';
-const NAMA = { vault: 'Sandi', notes: 'Catatan', media: 'Media', businesses: 'Usaha', accounts: 'Akun', journals: 'Jurnal', db_connections: 'Koneksi database', settings: 'Pengaturan' };
+const NAMA = { vault: 'Sandi', notes: 'Catatan', media: 'Media', businesses: 'Usaha', accounts: 'Akun', journals: 'Jurnal', events: 'Kalender', bookmarks: 'Bookmark', tasks: 'Jadwal project', db_connections: 'Koneksi database', settings: 'Pengaturan' };
 const nama = (k) => NAMA[k] || k, ribu = (n) => n.toLocaleString('id-ID');
 let db = [];
 

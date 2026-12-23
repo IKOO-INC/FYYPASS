@@ -1,6 +1,7 @@
-import { $, api, h, hariIni, kosong, muat, relatif, rupiah, rupiahRingkas, tombol } from './inti.js';
+import { $, api, h, hariIni, ikon, kosong, muat, relatif, rupiah, rupiahRingkas, tombol } from './inti.js';
 import { formUsaha } from './kerangka.js';
 import { ubin } from './media.js';
+import { kapan } from './tanggal.js';
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const jam = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Jakarta' }).format(new Date()));
@@ -47,6 +48,15 @@ function gambar(d) {
           h('div', {}, h('b', { class: 'potong' }, c.judul || 'Tanpa judul'), h('span', { class: 'redup kecil', style: 'white-space:nowrap' }, relatif(c.diubah))),
           c.cuplikan && h('p', { class: 'potong redup kecil' }, c.cuplikan))))
           : kosong('📝', 'Belum ada catatan', null, h('a', { class: 'tb', href: '/catatan#baru' }, 'Tulis catatan')))),
+    h('div', { class: 'dua-lajur' },
+      h('section', { class: 'panel' }, h('header', {}, h('h2', {}, 'Tujuh hari ke depan'), h('a', { href: '/kalender' }, 'Buka kalender')),
+        d.agenda.length ? h('div', { class: 'ringkas agenda' }, d.agenda.map((a) => h('a', { href: a.jenis === 'task' ? `/project#${a.id}` : `/kalender?tanggal=${a.asal}#${a.id}` },
+          h('span', { class: `kapan kecil ${a.terlambat ? 'telat' : 'redup'}` }, a.terlambat ? 'Terlambat' : kapan(a.tanggal)), a.jenis === 'task' ? h('span', { class: 'tanda-task' }, ikon('list-check')) : h('span', { class: `titik w-${a.warna}` }),
+          h('b', { class: 'potong' }, a.judul), h('span', { class: 'redup kecil potong' }, a.jam?.replace(':', '.') || a.ket || ''))))
+          : kosong('📅', 'Belum ada jadwal minggu ini', null, h('a', { class: 'tb', href: '/kalender#baru' }, 'Tambah acara'))),
+      h('section', { class: 'panel' }, h('header', {}, h('h2', {}, 'Link penting'), h('a', { href: '/bookmark' }, 'Lihat semua')),
+        d.link_penting.length ? h('div', { class: 'ringkas' }, d.link_penting.map((b) => h('a', { href: b.url, target: '_blank', rel: 'noopener noreferrer' }, h('div', {}, h('b', { class: 'potong' }, b.judul), b.judul !== b.host && h('span', { class: 'redup kecil potong' }, b.host)))))
+          : kosong('📌', 'Belum ada link penting', 'Tandai bookmark dengan bintang supaya muncul di sini.', h('a', { class: 'tb', href: '/bookmark' }, 'Buka bookmark')))),
     h('section', { class: 'panel' }, h('header', {}, h('h2', {}, 'Media terbaru'), h('a', { href: '/galeri' }, 'Buka galeri')),
       d.media_baru.length ? h('div', { class: 'strip' }, d.media_baru.map((m) => ubin(m, () => { location.href = `/galeri#${m.id}`; })))
         : kosong('📷', 'Galeri masih kosong', null, h('a', { class: 'tb', href: '/galeri' }, 'Unggah foto atau video'))));

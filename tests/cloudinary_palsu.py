@@ -78,9 +78,6 @@ class Palsu:
         teks = "&".join(f"{k}={param[k]}" for k in sorted(param))
         return hashlib.sha1((teks + "rahasia-" + slot).encode()).hexdigest()
 
-    def env(self):
-        hasil = {"CLOUDINARY_API_BASE": self.url}
-        for s in "abcdefg":
-            hasil |= {f"CLOUDINARY_{s.upper()}_CLOUD_NAME": f"awan-{s}", f"CLOUDINARY_{s.upper()}_API_KEY": f"kunci-{s}",
-                      f"CLOUDINARY_{s.upper()}_API_SECRET": f"rahasia-{s}"}
-        return hasil
+    def env(self, **ganti):
+        slot = {s: {"cloud_name": f"awan-{s}", "api_key": f"kunci-{s}", "api_secret": f"rahasia-{s}"} for s in "abcdefg"}
+        return {"CLOUDINARY_API_BASE": self.url, "CLAUDINARY_DB": json.dumps(slot | ganti)}

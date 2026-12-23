@@ -140,9 +140,27 @@ def test_semua_slot_gagal(k, awan, jenis):
     assert r.json["error"] == f"Semua slot {jenis} penuh atau error." and k.get("/api/media").json == []
 
 
-def test_slot_tanpa_kunci_dilewati(k, awan, monkeypatch):
-    monkeypatch.setenv("CLOUDINARY_A_API_KEY", "")
+@pytest.mark.parametrize("kosong", ["", {}, None, {"cloud_name": "awan-a", "api_key": "", "api_secret": ""}])
+def test_slot_tanpa_kunci_dilewati(k, awan, monkeypatch, kosong):
+    monkeypatch.setenv("CLAUDINARY_DB", awan.env(a=kosong)["CLAUDINARY_DB"])
     assert "".join(unggah(k, "foto")[0]) == "b"
+
+
+@pytest.mark.parametrize("isi, pesan", [("", "belum diatur"), ('{"a": ""}', "belum diatur"),
+                                        ('{"a": {"api_secret": "RAHASIA"}', "bukan JSON"), ('["RAHASIA"]', "objek JSON")])
+def test_claudinary_db_kosong_atau_salah(dev, awan, monkeypatch, isi, pesan):
+    monkeypatch.setenv("CLAUDINARY_DB", isi)
+    r = unggah(dev, "foto")[1]
+    assert r.status_code == 503 and pesan in r.json["error"] and "RAHASIA" not in r.text
+    r = dev.get("/developer/api/status")
+    assert r.status_code == 200 and len(r.json["cloudinary"]) == 7 and "RAHASIA" not in r.text
+
+
+def test_claudinary_db_huruf_besar_dan_kunci_angka(monkeypatch):
+    from app.services.cloudinary_pool import baca_slot
+    monkeypatch.setenv("CLAUDINARY_DB", '{"D": {"cloud_name": " awan ", "api_key": 123456, "api_secret": "x"}}')
+    slot, salah = baca_slot()
+    assert not salah and slot["d"].siap and (slot["d"].cloud, slot["d"].kunci) == ("awan", "123456")
 
 
 def test_hapus_di_slot_yang_benar(k, awan):
@@ -293,7 +311,7 @@ def test_restore_tidak_lengkap_tidak_menyentuh_data(dev):
 
 def test_status_slot(dev, awan, monkeypatch):
     awan.rusak = {"b"}
-    monkeypatch.setenv("CLOUDINARY_G_API_KEY", "")
+    monkeypatch.setenv("CLAUDINARY_DB", awan.env(g="")["CLAUDINARY_DB"])
     s = {x["slot"]: x["status"] for x in dev.get("/developer/api/status").json["cloudinary"]}
     assert s == {"a": "aktif", "b": "error", "c": "aktif", "d": "aktif", "e": "aktif", "f": "aktif", "g": "kosong"}
 

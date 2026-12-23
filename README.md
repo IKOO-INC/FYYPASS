@@ -13,9 +13,21 @@ Ruang kerja pribadi: sandi terenkripsi, catatan, galeri, dan pembukuan beberapa 
 | `APP_USERNAME` | Username login |
 | `APP_PASSWORD_HASH` | Hash werkzeug password login |
 | `DEV_PASSWORD_HASH` | Hash werkzeug password halaman Developer |
-| `CLOUDINARY_{A..G}_CLOUD_NAME` | Slot A, B, C untuk foto; D, E, F, G untuk video |
-| `CLOUDINARY_{A..G}_API_KEY` | |
-| `CLOUDINARY_{A..G}_API_SECRET` | |
+| `CLAUDINARY_DB` | Tujuh akun Cloudinary dalam satu JSON, lihat di bawah |
+
+Isi `CLAUDINARY_DB`: slot `a`, `b`, `c` untuk foto dan `d`, `e`, `f`, `g` untuk video. Slot yang belum ada cukup diisi `""`; slot itu dilewati.
+
+```json
+{
+  "a": {"cloud_name": "", "api_key": "", "api_secret": ""},
+  "b": "",
+  "c": "",
+  "d": {"cloud_name": "", "api_key": "", "api_secret": ""},
+  "e": "",
+  "f": "",
+  "g": ""
+}
+```
 
 Deploy ulang setelah mengubah nilai. Contoh daftar lengkap ada di `.env.example`.
 

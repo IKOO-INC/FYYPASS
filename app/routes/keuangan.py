@@ -9,6 +9,7 @@ from ..errors import AppError
 from ..services import akuntansi as ak
 from ..services.db import db, oid
 from ..services.ekspor import csv_dari, pdf_dari
+from ..services.preset import preset_untuk
 from ..util import isi, kini, publik, teks
 
 bp = Blueprint("keuangan", __name__)
@@ -213,6 +214,11 @@ def daftar_jurnal(id_):
     if request.args.get("jenis") in ak.JENIS_JURNAL:
         saring["jenis"] = request.args["jenis"]
     return jsonify([_jurnal_publik(j) for j in db()["journals"].find(saring).sort([("tanggal", -1), ("nomor", -1)])])
+
+
+@bp.get("/api/usaha/<id_>/preset")
+def daftar_preset(id_):
+    return jsonify(preset_untuk(_akun(_usaha(id_)["_id"])))
 
 
 @bp.post("/api/usaha/<id_>/jurnal")

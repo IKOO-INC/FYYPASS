@@ -283,6 +283,20 @@ def test_alur_keuangan(k, usaha):
     assert r["usaha"]["nama"] == "fyyMotion" and r["keuangan"]["kas"] == 1400
 
 
+def test_preset_dari_bagan_akun_usaha(k, usaha):
+    u, akun = usaha
+    ambil = lambda x: {p["id"]: p for p in k.get(f"/api/usaha/{x}/preset").json}
+    p = ambil(u)
+    assert p["bayar-gaji"]["debit"]["pilihan"] == [akun["6101"]] and p["bayar-gaji"]["kredit"]["akun_id"] == akun["1101"]
+    assert set(p["bayar-gaji"]["kredit"]["pilihan"]) == {akun["1101"], akun["1102"]}
+    assert "beli-persediaan" not in p and p["pendapatan-tunai"]["hpp"] is None  # usaha jasa tidak punya persediaan
+    r = k.post(f"/api/usaha/{u}/jurnal", {"tanggal": "2026-12-05", "keterangan": "Bayar gaji", "jenis": p["bayar-gaji"]["jenis"], "baris": [
+        {"akun_id": p["bayar-gaji"]["debit"]["akun_id"], "debit": 500}, {"akun_id": p["bayar-gaji"]["kredit"]["akun_id"], "kredit": 500}]})
+    assert r.status_code == 201
+    kosong = k.post("/api/usaha", {"nama": "Kosong", "jenis": "kosong"}).json["id"]
+    assert ambil(kosong) == {}
+
+
 def test_data_terpisah_per_usaha(k, usaha):
     u, akun = usaha
     k.post(f"/api/usaha/{u}/jurnal", jurnal(akun, "1101", "4101", 1000))

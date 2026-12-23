@@ -147,6 +147,15 @@ td.minus { color: var(--bahaya); }
 .baris-jurnal { display: grid; grid-template-columns: minmax(0, 1fr) 136px 136px 40px; gap: 8px; margin-bottom: 8px; }
 .baris-jurnal .isian.angka { text-align: right; }
 .kepala-baris { font-size: 13px; font-weight: 600; margin-bottom: 6px; } .kepala-baris span:not(:first-child) { text-align: right; padding-right: 12px; }
+.alat.cari-preset { margin-bottom: 20px; outline: 0; } .alat.cari-preset .saring { flex: 1 1 180px; max-width: none; }
+.preset { display: grid; gap: 20px; }
+.preset h3 { margin: 0 0 8px; font-size: 13px; font-weight: 650; color: var(--redup); }
+.preset .daftar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.preset button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--garis); border-radius: var(--r); background: var(--muka); text-align: left; font-weight: 600; line-height: 1.35; transition: background .15s, border-color .15s; }
+.preset button:hover, .preset button:focus-visible { border-color: var(--aksen); background: var(--aksen-muda); }
+.isian.nominal { min-height: 56px; font-size: 24px; font-weight: 700; }
+.hasil-jurnal { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--r); background: var(--latar); font-variant-numeric: tabular-nums; }
+.hasil-jurnal div { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; } .hasil-jurnal b { font-weight: 600; } .hasil-jurnal .uang { white-space: nowrap; }
 .imbang { display: flex; gap: 8px 24px; flex-wrap: wrap; align-items: center; padding: 12px 16px; border-radius: var(--r); background: var(--latar); font-variant-numeric: tabular-nums; }
 .imbang .lencana { margin-left: auto; height: 28px; }
 .tiga { display: grid; grid-template-columns: 160px 1fr 1fr; gap: 16px; }

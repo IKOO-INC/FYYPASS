@@ -9,7 +9,7 @@ const KELOMPOK = {
   beban: ['Beban', 'debit', { pokok: 'Beban Pokok', operasional: 'Beban Operasional', lain: 'Beban Lain-lain' }],
 };
 const PERAN = { '': 'Tidak ada', modal: 'Modal pemilik', prive: 'Prive', ikhtisar: 'Ikhtisar laba rugi' };
-let u, akar_api, akun = [];
+let u, akar_api, akun = [], preset = [];
 const isi = h('div');
 
 // ---------------------------------------------------------------- periode
@@ -89,11 +89,11 @@ function halamanJurnal() {
   if (sasaran) periode = { nama: 'semua', dari: '', sampai: '' };
   const cari = h('input', { class: 'isian', type: 'search', placeholder: 'Saring keterangan atau no. bukti', 'aria-label': 'Saring jurnal', oninput: () => gambar() });
   const wadah = h('section', { class: 'panel' }), nama = (id) => { const a = akun.find((x) => x.id === id); return a ? `${a.kode} ${a.nama}` : 'Akun tidak ditemukan'; };
-  aksi.replaceChildren(tombol('Tutup buku', () => tutupBuku(ambil), { gambar: 'lock' }), tombol('Catat jurnal', () => formJurnal(null, ambil), { kelas: 'utama', gambar: 'plus' }));
+  aksi.replaceChildren(tombol('Tutup buku', () => tutupBuku(ambil), { gambar: 'lock' }), tombol('Catat jurnal', () => pilihPreset(ambil), { kelas: 'utama', gambar: 'plus' }));
   akar.replaceChildren(h('div', { class: 'alat' }, h('div', { class: 'saring' }, ikon('magnifying-glass'), cari), pilih({ 'aria-label': 'Jenis jurnal', onchange: (e) => { jenis = e.target.value; ambil(); } }, [['', 'Semua jenis'], ...Object.entries(JENIS)], ''), pilihPeriode(() => ambil())), wadah);
   function gambar() {
     const tampil = data.filter((j) => cocok(cari.value, j.keterangan, j.nomor));
-    if (!tampil.length) return wadah.replaceChildren(data.length || jenis || periode.dari ? kosong(null, 'Tidak ada jurnal yang cocok', 'Ubah saringan atau periodenya.') : kosong('🧾', 'Belum ada jurnal', `Catat transaksi pertama ${u.nama}, misalnya setoran modal ke kas.`, tombol('Catat jurnal', () => formJurnal(null, ambil), { kelas: 'utama', gambar: 'plus' })));
+    if (!tampil.length) return wadah.replaceChildren(data.length || jenis || periode.dari ? kosong(null, 'Tidak ada jurnal yang cocok', 'Ubah saringan atau periodenya.') : kosong('🧾', 'Belum ada jurnal', `Catat transaksi pertama ${u.nama}, misalnya setoran modal ke kas.`, tombol('Catat jurnal', () => pilihPreset(ambil), { kelas: 'utama', gambar: 'plus' })));
     wadah.replaceChildren(...tampil.map((j) => {
       const lain = tombolIkon('ellipsis', `Menu ${j.nomor}`, () => menu(lain, [
         { gambar: 'pen', teks: 'Ubah', aksi: () => formJurnal(j, ambil) }, { gambar: 'copy', teks: 'Duplikat', aksi: () => formJurnal({ ...j, id: null, nomor: '', tanggal: hariIni() }, ambil) }, '-',
@@ -107,6 +107,65 @@ function halamanJurnal() {
   ambil();
 }
 
+/** Langkah pertama mencatat: pilih jenis transaksinya. Akun debit dan kredit sudah ditentukan preset. */
+function pilihPreset(selesai) {
+  if (!preset.length) return formJurnal(null, selesai);
+  const tetikus = matchMedia('(hover: hover)').matches;  // di layar sentuh, jangan langsung memunculkan papan ketik
+  const cari = h('input', { class: 'isian', type: 'search', placeholder: 'Cari jenis transaksi', 'aria-label': 'Cari jenis transaksi', autocomplete: 'off', autofocus: tetikus });
+  const hasil = h('div', { class: 'preset' });
+  const buka = (aksi) => { m.tutup(); aksi(); };
+  const gambar = () => {
+    const kelompok = new Map();
+    for (const p of preset) if (cocok(cari.value, p.nama, p.grup)) kelompok.set(p.grup, [...(kelompok.get(p.grup) || []), p]);
+    hasil.replaceChildren(...[...kelompok].map(([g, isi_]) => h('section', {}, h('h3', {}, g), h('div', { class: 'daftar' }, isi_.map((p) => h('button', { type: 'button', onclick: () => buka(() => formPreset(p, selesai)) }, p.nama))))));
+    if (!kelompok.size) hasil.append(h('p', { class: 'redup' }, 'Tidak ada jenis transaksi yang cocok. Pakai jurnal manual untuk menentukan akunnya sendiri.'));
+  };
+  cari.addEventListener('input', gambar);
+  cari.addEventListener('keydown', (e) => { if (e.key === 'Enter' && cari.value.trim()) { e.preventDefault(); hasil.querySelector('button')?.click(); } });
+  gambar();
+  const m = modal({ judul: 'Catat jurnal', lebar: 680, isi: [h('div', { class: 'alat cari-preset', tabindex: '-1', autofocus: !tetikus }, h('div', { class: 'saring' }, ikon('magnifying-glass'), cari), tombol('Jurnal manual', () => buka(() => formJurnal(null, selesai)), { gambar: 'pen' })), hasil] });
+}
+
+/** Satu nominal, debit dan kredit terisi sendiri. */
+function formPreset(p, selesai) {
+  const LABEL = { kas: ['Masuk ke', 'Dibayar dari'], beban: ['Jenis beban', 'Jenis beban'], pendapatan: ['Jenis pendapatan', 'Jenis pendapatan'] };
+  if (p.id === 'pindah-kas') LABEL.kas = ['Ke', 'Dari'];
+  const nama = (id) => { const a = akun.find((x) => x.id === id); return a ? `${a.kode} ${a.nama}` : ''; };
+  const nominal = isianUang({ autofocus: true, required: true }), hpp = p.hpp && isianUang({ placeholder: 'Boleh dikosongkan' });
+  const tgl = h('input', { type: 'date', class: 'isian', value: hariIni() }), ket = h('input', { class: 'isian', value: p.nama, maxlength: 300 });
+  nominal.classList.add('nominal');
+  const akunnya = [p.debit, p.kredit].map((s, i) => {
+    if (s.pilihan.length < 2) return { id: () => s.akun_id };
+    const el = pilih({}, [...(s.akun_id ? [] : [['', 'Pilih dulu']]), ...s.pilihan.map((id) => [id, akun.find((a) => a.id === id)?.nama || ''])], s.akun_id);
+    el.addEventListener('change', () => pratinjau());
+    return { id: () => el.value, el: kolom(LABEL[s.kumpulan][i], el) };
+  });
+  const lihat = h('div', { class: 'hasil-jurnal', 'aria-live': 'polite' });
+  const baris = () => {
+    const n = nilaiUang(nominal), m = hpp ? nilaiUang(hpp) : 0, [d, k] = akunnya.map((a) => a.id());
+    return [{ akun_id: d, debit: n, kredit: 0 }, { akun_id: k, debit: 0, kredit: n }, ...(m ? [{ akun_id: p.hpp[0], debit: m, kredit: 0 }, { akun_id: p.hpp[1], debit: 0, kredit: m }] : [])];
+  };
+  const pratinjau = () => lihat.replaceChildren(h('p', { class: 'redup kecil' }, 'Tercatat otomatis'),
+    ...baris().map((b, i) => h('div', {}, h('span', { class: 'redup' }, i % 2 ? 'Kredit' : 'Debit'), h('b', {}, nama(b.akun_id) || 'Belum dipilih'), h('span', { class: 'uang' }, rupiah(b.debit || b.kredit)))));
+  nominal.addEventListener('input', pratinjau); hpp?.addEventListener('input', pratinjau); pratinjau();
+  const pilihan = akunnya.map((a) => a.el).filter(Boolean);
+  if (p.id === 'pindah-kas') pilihan.reverse();
+  const m = modal({
+    judul: p.nama, lebar: 560, kiri: tombol('Ganti jenis', () => { m.tutup(); pilihPreset(selesai); }, { kelas: 'polos', gambar: 'arrow-left' }), batal: null,
+    isi: h('div', { class: 'formulir' }, kolom('Nominal', nominal), pilihan.length > 1 ? h('div', { class: 'dua' }, pilihan) : pilihan,
+      hpp && kolom('Harga modal barang yang terjual', hpp, 'Isi kalau stok barang ikut berkurang.'),
+      h('div', { class: 'dua' }, kolom('Tanggal', tgl), kolom('Keterangan', ket)), lihat),
+    simpan: async () => {
+      const b = baris();
+      if (!b[0].debit) { nominal.focus(); throw new Galat('Isi nominalnya dulu.'); }
+      if (!b[0].akun_id || !b[1].akun_id) throw new Galat('Pilih jenis bebannya dulu.');
+      if (b[0].akun_id === b[1].akun_id) throw new Galat('Asal dan tujuan uang tidak boleh sama.');
+      await kirim(`${akar_api}/jurnal`, { tanggal: tgl.value, nomor: '', jenis: p.jenis, keterangan: ket.value.trim() || p.nama, baris: b });
+      toast('Jurnal dicatat.'); selesai();
+    },
+  });
+}
+
 function formJurnal(j, selesai) {
   if (!akun.length) return toast('Bagan akun masih kosong. Tambahkan akun dulu.', 'galat');
   const tgl = h('input', { type: 'date', class: 'isian', value: j?.tanggal || hariIni() }), nomor = h('input', { class: 'isian', value: j?.nomor || '', placeholder: 'Otomatis', maxlength: 40 });
@@ -117,9 +176,15 @@ function formJurnal(j, selesai) {
     imbang.replaceChildren(h('span', {}, h('span', { class: 'redup' }, 'Debit '), h('b', {}, rupiah(d))), h('span', {}, h('span', { class: 'redup' }, 'Kredit '), h('b', {}, rupiah(k))),
       h('span', { class: `lencana ${pas ? 'baik' : d || k ? 'buruk' : ''}` }, pas ? [ikon('check'), 'Seimbang'] : d || k ? `Selisih ${rupiah(Math.abs(d - k))}` : 'Belum diisi'));
   };
+  // Jurnal dua baris: cukup isi satu nilai, sisi lawannya mengikuti.
+  const cermin = (x, sisi, lawan) => {
+    if (nilaiUang(x[sisi])) x[lawan].value = '';
+    if (baris.length === 2) { const y = baris.find((b) => b !== x); y[lawan].value = x[sisi].value; y[sisi].value = ''; }
+    hitung();
+  };
   function tambah(b = {}) {
     const x = { akun: pilihAkun({ 'aria-label': 'Akun' }, b.akun_id, true), debit: isianUang({ 'aria-label': 'Debit', placeholder: 'Debit' }, b.debit), kredit: isianUang({ 'aria-label': 'Kredit', placeholder: 'Kredit' }, b.kredit) };
-    x.debit.addEventListener('input', () => { if (nilaiUang(x.debit)) x.kredit.value = ''; hitung(); }); x.kredit.addEventListener('input', () => { if (nilaiUang(x.kredit)) x.debit.value = ''; hitung(); });
+    x.debit.addEventListener('input', () => cermin(x, 'debit', 'kredit')); x.kredit.addEventListener('input', () => cermin(x, 'kredit', 'debit'));
     x.el = h('div', { class: 'baris-jurnal' }, x.akun, x.debit, x.kredit, tombolIkon('xmark', 'Hapus baris', () => { if (baris.length <= 2) return toast('Jurnal butuh minimal dua baris.', 'galat'); baris.splice(baris.indexOf(x), 1); x.el.remove(); hitung(); }));
     baris.push(x); wadah.append(x.el);
   }
@@ -199,7 +264,7 @@ muat(akar, async () => {
   const s = await usaha, minta = tanya.get('usaha');
   if (minta && minta !== s.aktif && s.daftar.some((x) => x.id === minta)) { await kirim(`/api/usaha/${minta}/pilih`); history.replaceState(null, '', location.pathname + location.hash); location.reload(); return new Promise(() => {}); }
   u = s.daftar.find((x) => x.id === s.aktif);
-  if (u) { akar_api = `/api/usaha/${u.id}`; akun = await api(`${akar_api}/akun`); }
+  if (u) { akar_api = `/api/usaha/${u.id}`; [akun, preset] = await Promise.all([api(`${akar_api}/akun`), tab === 'jurnal' ? api(`${akar_api}/preset`) : []]); }
 }, () => {
   if (!u) return akar.append(h('section', { class: 'panel' }, kosong('💼', 'Belum ada usaha', 'Setiap usaha punya bagan akun, jurnal, dan laporan sendiri. Mulai dari fyyMotion, tambah yang lain kapan saja.', tombol('Tambah usaha', () => formUsaha(), { kelas: 'utama', gambar: 'plus' }))));
   return { jurnal: halamanJurnal, 'buku-besar': halamanBukuBesar, 'neraca-saldo': halamanNeracaSaldo, 'kertas-kerja': halamanKertas, laporan: halamanLaporan, akun: halamanAkun }[tab]();

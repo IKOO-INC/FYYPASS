@@ -1,10 +1,12 @@
 {% extends "kerangka.html" %}
 {% set aktif = "galeri" %}
-{% block judul %}Galeri · FYYPASS{% endblock %}
+{% block judul %}{{ "Galeri pribadi" if pribadi else "Galeri" }} · FYYPASS{% endblock %}
 {% block gaya %}<link rel="stylesheet" href="/static/css/halaman.css">{% endblock %}
 {% block skrip %}<script type="module" src="/static/js/galeri.js"></script>{% endblock %}
 {% block utama %}
-<div class="kepala"><h1>Galeri</h1><div class="aksi"><button class="tb utama" id="unggah"><i class="fa-solid fa-arrow-up-from-bracket"></i>Unggah</button></div></div>
-<div class="alat"><div class="pilihan" id="jenis"></div><div class="saring"><i class="fa-solid fa-magnifying-glass"></i><input class="isian" id="saring" type="search" placeholder="Saring nama atau tag" aria-label="Saring media"></div><div id="album"></div></div>
-<div id="galeri"></div>
+<div class="kepala">{% if pribadi %}<a class="ikon balik" href="/galeri" aria-label="Kembali ke galeri" title="Kembali ke galeri"><i class="fa-solid fa-arrow-left"></i></a><h1>Galeri pribadi</h1>{% else %}<h1>Galeri</h1>{% endif %}<div class="aksi">
+{%- if pribadi %}<button class="tb" id="kunci" hidden><i class="fa-solid fa-lock"></i>Kunci</button>{% else %}<a class="tb" href="/galeri?pribadi=1"><i class="fa-solid fa-lock"></i>Pribadi</a>{% endif -%}
+<button class="tb utama" id="unggah"{{ " hidden" if pribadi }}><i class="fa-solid fa-arrow-up-from-bracket"></i>Unggah</button></div></div>
+<div class="alat"{{ " hidden" if pribadi }}><div class="pilihan" id="jenis"></div><div class="saring"><i class="fa-solid fa-magnifying-glass"></i><input class="isian" id="saring" type="search" placeholder="Saring nama atau tag" aria-label="Saring media"></div><div id="album"></div></div>
+<div id="galeri"{{ " data-pribadi" if pribadi }}></div>
 {% endblock %}

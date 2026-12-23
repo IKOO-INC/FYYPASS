@@ -9,6 +9,7 @@ AWALAN_RESTORE = "_restore_"
 KOLEKSI_APP = ["vault", "notes", "media", "businesses", "accounts", "journals", "db_connections"]
 
 BATAS_IDLE_VAULT = 5 * 60        # detik tanpa aktivitas sebelum sandi minta password ulang
+BATAS_IDLE_PRIBADI = 5 * 60      # detik galeri pribadi tetap terbuka sejak terakhir dipakai
 MASA_DEVELOPER = 30 * 60         # detik sesi developer
 MAKS_GAGAL_LOGIN = 5
 LAMA_KUNCI_LOGIN = 15 * 60

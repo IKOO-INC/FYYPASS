@@ -1,10 +1,12 @@
 """Tujuh akun Cloudinary dalam satu kelas. Slot a-c untuk foto, d-g untuk video."""
+import base64
 import hashlib
 import hmac
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from urllib.parse import quote
 
 import requests
 
@@ -13,6 +15,8 @@ from ..errors import AppError
 
 URUTAN = {"foto": ("a", "b", "c"), "video": ("d", "e", "f", "g")}
 TIPE = {"foto": "image", "video": "video"}
+# Berkas pribadi disimpan sebagai "authenticated": hanya terbuka lewat alamat bertanda tangan dari server.
+HAK = {False: "upload", True: "authenticated"}
 
 
 @dataclass(frozen=True)
@@ -80,8 +84,8 @@ class CloudinaryPool:
         teks = "&".join(f"{k}={param[k]}" for k in sorted(param) if param[k] not in ("", None))
         return hashlib.sha1((teks + slot.rahasia).encode()).hexdigest()
 
-    def tanda_tangan_upload(self, slot, jenis):
-        param = {"folder": self.FOLDER, "timestamp": int(time.time())}
+    def tanda_tangan_upload(self, slot, jenis, pribadi=False):
+        param = {"folder": self.FOLDER, "timestamp": int(time.time()), **({"type": HAK[True]} if pribadi else {})}
         return {"slot": slot.huruf, "url": f"{self.basis}/v1_1/{slot.cloud}/{TIPE[jenis]}/upload",
                 "param": {**param, "api_key": slot.kunci, "signature": self._tanda(slot, param)}}
 
@@ -91,20 +95,55 @@ class CloudinaryPool:
         return bool(slot and slot.siap and hmac.compare_digest(
             self._tanda(slot, {"public_id": public_id, "version": versi}), str(tanda)))
 
-    # ---- hapus & status
+    # ---- alamat berkas pribadi
 
-    def hapus(self, huruf, public_id, jenis):
+    def _alamat(self, slot, dok, ubahan, format_):
+        """Alamat bertanda tangan. Tanda berlaku untuk satu ubahan saja, jadi alamat gambar kecil tidak membuka berkas aslinya."""
+        sumber = f"{quote(dok['public_id'], safe='/')}.{format_}"
+        isi = f"{ubahan}/{sumber}" if ubahan else sumber
+        tanda = base64.urlsafe_b64encode(hashlib.sha1((isi + slot.rahasia).encode()).digest())[:8].decode()
+        return "/".join(x for x in (f"https://res.cloudinary.com/{slot.cloud}/{TIPE[dok['jenis']]}/{HAK[True]}/s--{tanda}--",
+                                    ubahan, f"v{dok.get('versi') or 1}", sumber) if x)
+
+    def tautan(self, dok):
+        """Semua alamat yang dibutuhkan halaman galeri untuk satu media pribadi. Kosong bila kunci slotnya tidak ada."""
+        slot = self.slot.get(dok["slot"])
+        if not slot or not slot.siap:
+            return {}
+        asli = dok.get("format") or ("jpg" if dok["jenis"] == "foto" else "mp4")
+        if dok["jenis"] == "video":
+            ubahan = {"mini": ("so_0,c_fill,w_400,h_400,q_auto,f_auto", "jpg"), "poster": ("so_0,c_fill,w_800,h_800,q_auto,f_auto", "jpg"), "besar": ("", asli)}
+        else:
+            ubahan = {"mini": ("c_fill,g_auto,w_400,h_400,q_auto,f_auto", asli), "besar": ("c_limit,w_2400,h_2400,q_auto,f_auto", asli)}
+        return {k: self._alamat(slot, dok, *v) for k, v in {**ubahan, "unduh": ("fl_attachment", asli)}.items()}
+
+    # ---- hapus, pindah & status
+
+    def _perintah(self, huruf, jenis, aksi, param, untuk):
+        """Panggil Upload API. Kembalikan (jawaban JSON atau {}, kode HTTP atau 0)."""
         slot = self.slot.get(huruf)
         if not slot or not slot.siap:
-            raise AppError(self.salah or f"Kunci Cloudinary slot {str(huruf).upper()} belum diatur, jadi berkas tidak bisa dihapus.", 503, "slot_belum_diatur")
-        param = {"public_id": public_id, "timestamp": int(time.time()), "invalidate": "true"}
+            raise AppError(self.salah or f"Kunci Cloudinary slot {str(huruf).upper()} belum diatur, jadi berkas tidak bisa {untuk}.", 503, "slot_belum_diatur")
+        param = {**param, "timestamp": int(time.time()), "invalidate": "true"}
         try:
-            r = requests.post(f"{self.basis}/v1_1/{slot.cloud}/{TIPE[jenis]}/destroy", timeout=15,
+            r = requests.post(f"{self.basis}/v1_1/{slot.cloud}/{TIPE[jenis]}/{aksi}", timeout=15,
                               data={**param, "api_key": slot.kunci, "signature": self._tanda(slot, param)})
-            hasil = r.json().get("result") if r.ok else None
+            return r.json(), r.status_code
         except (requests.RequestException, ValueError):
-            hasil = None
-        if hasil not in ("ok", "not found"):
+            return {}, 0
+
+    def pindah(self, dok, pribadi):
+        """Ubah hak akses berkas yang sudah ada. Alamat lamanya langsung tidak berlaku lagi."""
+        pid = dok["public_id"]
+        hasil, kode = self._perintah(dok["slot"], dok["jenis"], "rename", {
+            "from_public_id": pid, "to_public_id": pid, "type": HAK[not pribadi], "to_type": HAK[pribadi]}, "dipindahkan")
+        if kode != 200 or hasil.get("public_id") != pid or not hasil.get("secure_url"):
+            raise AppError(f"Cloudinary slot {dok['slot'].upper()} menolak pemindahan. Berkas tetap di tempat semula.", 502, "cloudinary_gagal")
+        return hasil
+
+    def hapus(self, huruf, public_id, jenis, pribadi=False):
+        hasil, kode = self._perintah(huruf, jenis, "destroy", {"public_id": public_id, "type": HAK[bool(pribadi)]}, "dihapus")
+        if kode != 200 or hasil.get("result") not in ("ok", "not found"):
             raise AppError(f"Cloudinary slot {huruf.upper()} menolak penghapusan. Berkas belum dihapus.", 502, "cloudinary_gagal")
 
     def _cek(self, slot):

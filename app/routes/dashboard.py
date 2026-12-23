@@ -6,6 +6,7 @@ from flask import Blueprint, jsonify, redirect, render_template, request, sessio
 from ..services.akuntansi import hari_ini
 from ..services.db import db
 from ..util import publik
+from .galeri import PUBLIK
 from .keuangan import buku_usaha, daftar_usaha
 
 bp = Blueprint("dashboard", __name__)
@@ -27,10 +28,10 @@ def ringkasan():
     usaha = daftar_usaha()
     pilih = next((u for u in usaha if u["id"] == session.get("usaha")), usaha[0] if usaha else None)
     hasil = {"sandi": d["vault"].count_documents({}), "catatan": d["notes"].count_documents({"arsip": False}),
-             "foto": d["media"].count_documents({"jenis": "foto"}), "video": d["media"].count_documents({"jenis": "video"}),
+             "foto": d["media"].count_documents({"jenis": "foto", **PUBLIK}), "video": d["media"].count_documents({"jenis": "video", **PUBLIK}),
              "catatan_baru": [{**publik(n, "isi"), "cuplikan": n.get("isi", "")[:160]}
                               for n in d["notes"].find({"arsip": False}).sort("diubah", -1).limit(4)],
-             "media_baru": [publik(m) for m in d["media"].find().sort("dibuat", -1).limit(6)],
+             "media_baru": [publik(m) for m in d["media"].find(PUBLIK).sort("dibuat", -1).limit(6)],
              "usaha": pilih, "keuangan": None}
     if pilih:
         buku = buku_usaha(ObjectId(pilih["id"]))
@@ -52,7 +53,7 @@ def cari():
     hasil += [{"jenis": "catatan", "judul": x["judul"] or "Tanpa judul", "ket": x["folder"] or x["isi"][:60], "url": f"/catatan#{x['_id']}"}
               for x in d["notes"].find({"arsip": False, **atau("judul", "isi", "tag")}).limit(5)]
     hasil += [{"jenis": "media", "judul": x["nama"], "ket": x["album"] or x["jenis"].capitalize(), "url": f"/galeri#{x['_id']}"}
-              for x in d["media"].find(atau("nama", "album", "tag")).limit(5)]
+              for x in d["media"].find({**PUBLIK, **atau("nama", "album", "tag")}).limit(5)]
     hasil += [{"jenis": "jurnal", "judul": x["keterangan"], "ket": f"{x['nomor']}, {nama_usaha.get(x['usaha_id'], '')}",
                "url": f"/keuangan/jurnal?usaha={x['usaha_id']}#{x['_id']}"}
               for x in d["journals"].find(atau("keterangan", "nomor")).sort("tanggal", -1).limit(5)]

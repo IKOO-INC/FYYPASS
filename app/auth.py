@@ -9,7 +9,7 @@ from pymongo import ReturnDocument
 from pymongo.errors import PyMongoError
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from .config import BATAS_IDLE_VAULT, LAMA_KUNCI_LOGIN, MAKS_GAGAL_LOGIN, MASA_DEVELOPER, PERCOBAAN_LOGIN, di_vercel, env
+from .config import BATAS_IDLE_PRIBADI, BATAS_IDLE_VAULT, LAMA_KUNCI_LOGIN, MAKS_GAGAL_LOGIN, MASA_DEVELOPER, PERCOBAAN_LOGIN, di_vercel, env
 from .errors import AppError, minta_json
 from .services.db import manager
 from .util import isi, kini, teks
@@ -95,6 +95,14 @@ def wajib_developer():
 def wajib_vault_terbuka():
     if session.get("vault_kunci"):
         raise AppError("Masukkan password lagi untuk melihat sandi.", 401, "butuh_password")
+
+
+def wajib_pribadi():
+    """Galeri pribadi selalu butuh password sendiri dan tertutup lagi setelah beberapa menit tidak dipakai."""
+    if time.time() - session.get("pribadi", 0) > BATAS_IDLE_PRIBADI:
+        session.pop("pribadi", None)
+        raise AppError("Masukkan password untuk membuka galeri pribadi.", 401, "butuh_pribadi")
+    session["pribadi"] = int(time.time())
 
 
 def _keluar():
@@ -187,6 +195,25 @@ def buka_kunci():
     cek_password("app", teks(isi(), "password", maks=200, rapikan=False), "login")
     session["vault_kunci"] = False
     session["aktif"] = int(time.time())
+    return jsonify(ok=True)
+
+
+@bp.post("/api/pribadi/buka")
+def buka_pribadi():
+    cek_password("app", teks(isi(), "password", maks=200, rapikan=False), "login")
+    session["pribadi"] = int(time.time())
+    return jsonify(ok=True)
+
+
+@bp.post("/api/pribadi/perpanjang")
+def perpanjang_pribadi():
+    wajib_pribadi()
+    return jsonify(ok=True)
+
+
+@bp.post("/api/pribadi/kunci")
+def kunci_pribadi():
+    session.pop("pribadi", None)
     return jsonify(ok=True)
 
 

@@ -105,12 +105,12 @@ def test_catatan(k):
 
 # ---------------------------------------------------------------- galeri
 
-def unggah(k, jenis):
+def unggah(k, jenis, pribadi=False):
     """Meniru browser: minta tanda tangan, unggah, minta slot berikutnya bila gagal."""
     import requests
     gagal, dicoba = [], []
     while True:
-        r = k.post("/api/media/tanda-tangan", {"jenis": jenis, "gagal": gagal})
+        r = k.post("/api/media/tanda-tangan", {"jenis": jenis, "gagal": gagal, "pribadi": pribadi})
         if r.status_code != 200:
             return dicoba, r
         t = r.json
@@ -171,6 +171,68 @@ def test_hapus_di_slot_yang_benar(k, awan):
     awan.rusak = set()
     assert k.delete(f"/api/media/{id_}").status_code == 200
     assert k.get("/api/media").json == [] and awan.berkas == {} and awan.log[-1] == ("b", "destroy")
+
+
+def kode(r):
+    return r.status_code, r.json.get("kode")
+
+
+def test_galeri_pribadi_terkunci_dan_tidak_bocor(k, awan, lingkungan):
+    from conftest import PASSWORD
+    biasa = unggah(k, "foto")[1].json["id"]
+    m = unggah(k, "video", pribadi=True)[1].json
+    assert m["pribadi"] and m["secure_url"] == "" and "/video/authenticated/s--" in m["tautan"]["besar"]
+    assert awan.berkas[("d", m["public_id"])] == ("video", "authenticated")
+    dok = lingkungan.utama()["media"].find_one({"pribadi": True})
+    assert dok["url"] == dok["secure_url"] == "" and "tautan" not in dok
+
+    # Terkunci: tidak muncul di mana pun dan tidak bisa disentuh.
+    assert [x["id"] for x in k.get("/api/media").json] == [biasa]
+    r = k.get("/api/ringkasan").json
+    assert (r["foto"], r["video"], len(r["media_baru"])) == (1, 0, 1)
+    assert [x["url"] for x in k.get("/api/cari?q=foto").json + k.get("/api/cari?q=xx").json if m["id"] in x["url"]] == []
+    for r in (k.get("/api/media?pribadi=1"), k.put(f"/api/media/{m['id']}", {"nama": "y"}), k.delete(f"/api/media/{m['id']}"),
+              k.post(f"/api/media/{m['id']}/pribadi", {"pribadi": False})):
+        assert kode(r) == (401, "butuh_pribadi")
+
+    assert kode(k.post("/api/pribadi/buka", {"password": "salah"})) == (401, "password_salah")
+    assert k.post("/api/pribadi/buka", {"password": PASSWORD}).status_code == 200
+    assert [x["id"] for x in k.get("/api/media?pribadi=1").json] == [m["id"]]
+    assert k.post("/api/pribadi/kunci").status_code == 200
+    assert kode(k.get("/api/media?pribadi=1")) == (401, "butuh_pribadi")
+
+    # Tertutup sendiri setelah lama tidak dipakai.
+    k.post("/api/pribadi/buka", {"password": PASSWORD})
+    with k.c.session_transaction() as s:
+        s["pribadi"] -= 301
+    assert kode(k.get("/api/media?pribadi=1")) == (401, "butuh_pribadi")
+
+
+def test_pindah_pribadi_mengubah_hak_akses_berkas(k, awan):
+    from conftest import PASSWORD
+    awan.rusak = {"a"}
+    m = unggah(k, "foto")[1].json
+    awan.rusak = {"b"}
+    assert k.post(f"/api/media/{m['id']}/pribadi", {"pribadi": True}).status_code == 502
+    assert len(k.get("/api/media").json) == 1  # gagal di Cloudinary: tidak ada yang berubah
+    awan.rusak = set()
+    assert k.post(f"/api/media/{m['id']}/pribadi", {"pribadi": True}).status_code == 200
+    assert awan.berkas[("b", m["public_id"])] == ("image", "authenticated") and k.get("/api/media").json == []
+    k.post("/api/pribadi/buka", {"password": PASSWORD})
+    p = k.get("/api/media?pribadi=1").json[0]
+    assert p["secure_url"] == "" and "/awan-b/image/authenticated/s--" in p["tautan"]["mini"]
+    assert k.post(f"/api/media/{m['id']}/pribadi", {"pribadi": False}).status_code == 200
+    assert awan.berkas[("b", m["public_id"])] == ("image", "upload")
+    assert "/image/upload/" in k.get("/api/media").json[0]["secure_url"] and k.get("/api/media?pribadi=1").json == []
+    k.post(f"/api/media/{m['id']}/pribadi", {"pribadi": True})
+    assert k.delete(f"/api/media/{m['id']}").status_code == 200 and awan.berkas == {}
+
+
+def test_alamat_pribadi_sama_dengan_sdk_resmi(monkeypatch, awan):
+    """Nilai pembanding dari cloudinary_url() SDK Python resmi."""
+    from app.services.cloudinary_pool import CloudinaryPool
+    t = CloudinaryPool().tautan({"slot": "a", "jenis": "foto", "public_id": "fyypass/foto liburan", "format": "jpg", "versi": 1700000001})
+    assert t["unduh"] == "https://res.cloudinary.com/awan-a/image/authenticated/s--AEq4_Bq8--/fl_attachment/v1700000001/fyypass/foto%20liburan.jpg"
 
 
 def test_metadata_palsu_ditolak(k, awan):

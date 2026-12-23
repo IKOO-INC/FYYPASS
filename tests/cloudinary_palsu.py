@@ -51,6 +51,7 @@ class Palsu:
                         else:
                             param[nama] = bagian.get_payload(decode=True).decode()
                 else:
+                    ukuran = 0
                     param = {k: v[0] for k, v in parse_qs(badan.decode()).items()}
                 luar.log.append((slot, aksi))
                 if slot in luar.rusak:
@@ -59,13 +60,23 @@ class Palsu:
                 param.pop("api_key")
                 if luar.tanda(slot, param) != tanda:
                     return self.jawab(401, {"error": {"message": "Invalid Signature"}})
+                hak, versi = param.get("type", "upload"), 1700000000 + len(luar.log)
                 if aksi == "destroy":
-                    ada = luar.berkas.pop((slot, param["public_id"]), None)
+                    ada = luar.berkas.get((slot, param["public_id"])) == (tipe, hak)
+                    if ada:
+                        del luar.berkas[(slot, param["public_id"])]
                     return self.jawab(200, {"result": "ok" if ada else "not found"})
-                pid, versi = f"fyypass/uji{len(luar.log)}", 1700000000 + len(luar.log)
-                luar.berkas[(slot, pid)] = tipe
+                if aksi == "rename":
+                    pid = param["to_public_id"]
+                    if luar.berkas.get((slot, param["from_public_id"])) != (tipe, hak):
+                        return self.jawab(404, {"error": {"message": "Resource not found"}})
+                    hak = param["to_type"]
+                else:
+                    pid = f"fyypass/uji{len(luar.log)}"
+                luar.berkas[(slot, pid)] = (tipe, hak)
                 fmt = "jpg" if tipe == "image" else "mp4"
-                url = f"res.cloudinary.com/{cloud}/{tipe}/upload/v{versi}/{pid}.{fmt}"
+                tanda = "s--uji12345--/" if hak == "authenticated" else ""
+                url = f"res.cloudinary.com/{cloud}/{tipe}/{hak}/{tanda}v{versi}/{pid}.{fmt}"
                 self.jawab(200, {"public_id": pid, "version": versi, "signature": luar.tanda(slot, {"public_id": pid, "version": versi}),
                                  "url": "http://" + url, "secure_url": "https://" + url, "bytes": ukuran, "format": fmt, "width": 800, "height": 600})
 

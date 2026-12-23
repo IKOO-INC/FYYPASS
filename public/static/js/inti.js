@@ -180,7 +180,7 @@ export function menu(jangkar, isi) {
   (jangkar.closest('dialog') || document.body).append(m);
   m.showPopover();
   const j = jangkar.getBoundingClientRect(), k = m.getBoundingClientRect();
-  m.style.left = `${Math.max(8, Math.min(j.left, document.documentElement.clientWidth - k.width - 8))}px`;
+  m.style.left = `${Math.max(8, Math.min(j.left, document.documentElement.offsetWidth - k.width - 8))}px`;
   m.style.top = `${j.bottom + k.height + 8 > innerHeight && j.top > k.height ? j.top - k.height - 6 : Math.min(j.bottom + 6, innerHeight - k.height - 8)}px`;
   m.querySelector('button')?.focus({ preventScroll: true });
 }

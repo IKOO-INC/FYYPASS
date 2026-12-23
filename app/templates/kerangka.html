@@ -1,5 +1,5 @@
 {% extends "dasar.html" %}
-{% set menu = [("/", "beranda", "Dashboard", "fa-house", "Beranda"), ("/sandi", "sandi", "Sandi", "fa-key", "Sandi"), ("/catatan", "catatan", "Catatan", "fa-note-sticky", "Catatan"), ("/galeri", "galeri", "Galeri", "fa-images", "Galeri"), ("/keuangan", "keuangan", "Keuangan", "fa-scale-balanced", "Keuangan"), ("/developer", "developer", "Developer", "fa-terminal", "")] %}
+{% set menu = [("/", "beranda", "Dashboard", "fa-house", "Beranda"), ("/kalender", "kalender", "Kalender", "fa-calendar-days", ""), ("/project", "project", "Project", "fa-list-check", ""), ("/catatan", "catatan", "Catatan", "fa-note-sticky", "Catatan"), ("/bookmark", "bookmark", "Bookmark", "fa-bookmark", ""), ("/sandi", "sandi", "Sandi", "fa-key", ""), ("/galeri", "galeri", "Galeri", "fa-images", "Galeri"), ("/keuangan", "keuangan", "Keuangan", "fa-scale-balanced", "Keuangan"), ("/developer", "developer", "Developer", "fa-terminal", "")] %}
 {% block badan %}
 <liquid-glass class="sisi" backdrop="/static/img/terasering-sisi.jpg" dim="0.5">
   <a class="merek" href="/"><img src="/static/img/logo.svg" alt="" width="32" height="32"><span>FYYPASS</span></a>
@@ -24,5 +24,6 @@
   {% for url, id, nama, ikon, pendek in menu if pendek %}
   <a href="{{ url }}" {% if id == aktif %}glass aria-current="page"{% endif %}><i class="fa-solid {{ ikon }}"></i>{{ pendek }}</a>
   {% endfor %}
+  <button type="button" id="lainnya" aria-haspopup="menu" {% if not menu|selectattr(1, "equalto", aktif)|selectattr(4)|list %}glass aria-current="page"{% endif %}><i class="fa-solid fa-grip"></i>Lainnya</button>
 </liquid-glass>
 {% endblock %}

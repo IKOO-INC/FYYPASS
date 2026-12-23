@@ -23,6 +23,9 @@ INDEKS = {
     "journals": [([("usaha_id", ASCENDING), ("tanggal", ASCENDING)], {}),
                  ([("usaha_id", ASCENDING), ("nomor", ASCENDING)], {"unique": True}),
                  ([("baris.akun_id", ASCENDING)], {})],
+    "events": [([("mulai", ASCENDING)], {})],
+    "bookmarks": [([("penting", DESCENDING), ("dibuat", DESCENDING)], {})],
+    "tasks": [([("tenggat", ASCENDING)], {})],
 }
 
 

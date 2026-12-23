@@ -44,8 +44,8 @@ def create_app():
 
     errors.daftarkan(app)
     from . import auth
-    from .routes import catatan, dashboard, developer, galeri, keuangan, sandi
+    from .routes import bookmark, catatan, dashboard, developer, galeri, kalender, keuangan, project, sandi
     auth.pasang(app)
-    for modul in (auth, dashboard, sandi, catatan, galeri, keuangan, developer):
+    for modul in (auth, dashboard, kalender, project, sandi, catatan, bookmark, galeri, keuangan, developer):
         app.register_blueprint(modul.bp)
     return app

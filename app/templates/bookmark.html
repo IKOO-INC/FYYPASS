@@ -1,0 +1,10 @@
+{% extends "kerangka.html" %}
+{% set aktif = "bookmark" %}
+{% block judul %}Bookmark · FYYPASS{% endblock %}
+{% block gaya %}<link rel="stylesheet" href="/static/css/halaman.css">{% endblock %}
+{% block skrip %}<script type="module" src="/static/js/bookmark.js"></script>{% endblock %}
+{% block utama %}
+<div class="kepala"><h1>Bookmark</h1><div class="aksi"><button class="tb utama" id="tambah"><i class="fa-solid fa-plus"></i>Tambah link</button></div></div>
+<div class="alat"><div class="saring"><i class="fa-solid fa-magnifying-glass"></i><input class="isian" id="saring" type="search" placeholder="Saring judul, alamat, atau tag" aria-label="Saring bookmark"></div><div class="gulir"><div class="pilihan" id="kategori"></div></div></div>
+<div id="bookmark"></div>
+{% endblock %}

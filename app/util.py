@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from flask import request
 
@@ -26,6 +26,15 @@ def teks(data, kunci, label=None, maks=200, wajib=False, rapikan=True):
     if len(nilai) > maks:
         raise AppError(f"{label or kunci} terlalu panjang (maksimal {maks} karakter).")
     return nilai
+
+
+def tanggal(nilai, wajib=False, label="Tanggal"):
+    if not nilai and not wajib:
+        return None
+    try:
+        return date.fromisoformat(str(nilai)).isoformat()
+    except ValueError:
+        raise AppError(f"{label} belum benar.") from None
 
 
 def daftar_tag(data, kunci="tag"):

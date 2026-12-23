@@ -6,7 +6,7 @@ KONTROL = "_fyypass_kontrol"
 PERCOBAAN_LOGIN = "_fyypass_percobaan"
 AWALAN_RESTORE = "_restore_"
 
-KOLEKSI_APP = ["vault", "notes", "media", "businesses", "accounts", "journals", "db_connections"]
+KOLEKSI_APP = ["vault", "notes", "media", "businesses", "accounts", "journals", "events", "bookmarks", "tasks", "db_connections"]
 
 BATAS_IDLE_VAULT = 5 * 60        # detik tanpa aktivitas sebelum sandi minta password ulang
 BATAS_IDLE_PRIBADI = 5 * 60      # detik galeri pribadi tetap terbuka sejak terakhir dipakai

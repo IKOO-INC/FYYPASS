@@ -1,0 +1,10 @@
+{% extends "kerangka.html" %}
+{% set aktif = "project" %}
+{% block judul %}Jadwal Project · FYYPASS{% endblock %}
+{% block gaya %}<link rel="stylesheet" href="/static/css/halaman.css">{% endblock %}
+{% block skrip %}<script type="module" src="/static/js/project.js"></script>{% endblock %}
+{% block utama %}
+<div class="kepala"><h1>Jadwal Project</h1><div class="aksi"><button class="tb utama" id="tambah"><i class="fa-solid fa-plus"></i>Tambah task</button></div></div>
+<div class="alat"><div class="pilihan" id="keadaan"></div><div class="saring"><i class="fa-solid fa-magnifying-glass"></i><input class="isian" id="saring" type="search" placeholder="Saring task atau rincian" aria-label="Saring task"></div><div id="penyaring" class="penyaring"></div></div>
+<div id="project"></div>
+{% endblock %}

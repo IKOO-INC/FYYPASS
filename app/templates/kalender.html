@@ -1,0 +1,10 @@
+{% extends "kerangka.html" %}
+{% set aktif = "kalender" %}
+{% block judul %}Kalender · FYYPASS{% endblock %}
+{% block gaya %}<link rel="stylesheet" href="/static/css/halaman.css">{% endblock %}
+{% block skrip %}<script type="module" src="/static/js/kalender.js"></script>{% endblock %}
+{% block utama %}
+<div class="kepala"><h1>Kalender</h1><div class="aksi"><button class="tb utama" id="tambah"><i class="fa-solid fa-plus"></i>Tambah acara</button></div></div>
+<div class="alat bilah-kalender"><button class="tb" id="kini">Hari ini</button><button class="ikon" id="mundur" aria-label="Bulan sebelumnya"><i class="fa-solid fa-chevron-left"></i></button><button class="ikon" id="maju" aria-label="Bulan berikutnya"><i class="fa-solid fa-chevron-right"></i></button><h2 id="bulan" aria-live="polite"></h2><div class="pilihan" id="mode"></div></div>
+<div id="kalender"></div>
+{% endblock %}

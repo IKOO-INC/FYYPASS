@@ -1,10 +1,12 @@
 import re
+from datetime import date, timedelta
 
 from bson import ObjectId
 from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
 
 from ..services.akuntansi import hari_ini
 from ..services.db import db
+from ..services.kalender import acara_dalam
 from ..util import publik
 from .galeri import PUBLIK
 from .keuangan import buku_usaha, daftar_usaha
@@ -22,6 +24,18 @@ def favicon():
     return redirect(url_for("static", filename="img/logo.svg"))
 
 
+def _agenda(d, hari=7):
+    """Acara tujuh hari ke depan dan task yang tenggatnya dekat atau sudah lewat."""
+    awal = hari_ini()
+    akhir = (date.fromisoformat(awal) + timedelta(days=hari - 1)).isoformat()
+    # Acara beberapa hari yang sedang berjalan ditampilkan di hari ini.
+    hasil = [{"jenis": "acara", "id": str(e["_id"]), "judul": e["judul"], "warna": e["warna"], "jam": e["jam_mulai"] if m >= awal else "", "tanggal": max(m, awal), "asal": m}
+             for e, m, _ in acara_dalam(d["events"], awal, akhir)]
+    hasil += [{"jenis": "task", "id": str(t["_id"]), "judul": t["nama"], "ket": t["project"] or t["dari"], "jam": "", "tanggal": t["tenggat"], "terlambat": t["tenggat"] < awal}
+              for t in d["tasks"].find({"status": {"$ne": "selesai"}, "tenggat": {"$gt": "", "$lte": akhir}})]
+    return sorted(hasil, key=lambda x: (x["tanggal"], x["jam"]))[:8]
+
+
 @bp.get("/api/ringkasan")
 def ringkasan():
     d = db()
@@ -32,6 +46,7 @@ def ringkasan():
              "catatan_baru": [{**publik(n, "isi"), "cuplikan": n.get("isi", "")[:160]}
                               for n in d["notes"].find({"arsip": False}).sort("diubah", -1).limit(4)],
              "media_baru": [publik(m) for m in d["media"].find(PUBLIK).sort("dibuat", -1).limit(6)],
+             "agenda": _agenda(d), "link_penting": [publik(b) for b in d["bookmarks"].find({"penting": True}).sort("dibuat", -1).limit(8)],
              "usaha": pilih, "keuangan": None}
     if pilih:
         buku = buku_usaha(ObjectId(pilih["id"]))
@@ -54,6 +69,12 @@ def cari():
               for x in d["notes"].find({"arsip": False, **atau("judul", "isi", "tag")}).limit(5)]
     hasil += [{"jenis": "media", "judul": x["nama"], "ket": x["album"] or x["jenis"].capitalize(), "url": f"/galeri#{x['_id']}"}
               for x in d["media"].find({**PUBLIK, **atau("nama", "album", "tag")}).limit(5)]
+    hasil += [{"jenis": "task", "judul": x["nama"], "ket": x["project"] or x["dari"], "url": f"/project#{x['_id']}"}
+              for x in d["tasks"].find(atau("nama", "dari", "project", "rincian")).sort("dibuat", -1).limit(5)]
+    hasil += [{"jenis": "acara", "judul": x["judul"], "ket": x["tempat"] or x["mulai"], "url": f"/kalender?tanggal={x['mulai']}#{x['_id']}"}
+              for x in d["events"].find(atau("judul", "tempat", "keterangan")).sort("mulai", -1).limit(5)]
+    hasil += [{"jenis": "bookmark", "judul": x["judul"], "ket": x["host"], "url": f"/bookmark#{x['_id']}"}
+              for x in d["bookmarks"].find(atau("judul", "url", "kategori", "tag", "keterangan")).limit(5)]
     hasil += [{"jenis": "jurnal", "judul": x["keterangan"], "ket": f"{x['nomor']}, {nama_usaha.get(x['usaha_id'], '')}",
                "url": f"/keuangan/jurnal?usaha={x['usaha_id']}#{x['_id']}"}
               for x in d["journals"].find(atau("keterangan", "nomor")).sort("tanggal", -1).limit(5)]

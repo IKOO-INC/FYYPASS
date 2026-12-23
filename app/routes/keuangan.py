@@ -1,5 +1,4 @@
 import re
-from datetime import date
 
 from bson import ObjectId
 from flask import Blueprint, Response, jsonify, render_template, request, session
@@ -10,7 +9,7 @@ from ..services import akuntansi as ak
 from ..services.db import db, oid
 from ..services.ekspor import csv_dari, pdf_dari
 from ..services.preset import preset_untuk
-from ..util import isi, kini, publik, teks
+from ..util import isi, kini, publik, tanggal as _tanggal, teks
 
 bp = Blueprint("keuangan", __name__)
 TAB = {"jurnal": "Jurnal Umum", "buku-besar": "Buku Besar", "neraca-saldo": "Neraca Saldo", "kertas-kerja": "Kertas Kerja",
@@ -156,15 +155,6 @@ def hapus_akun(id_, akun_id):
 
 
 # ---------------------------------------------------------------- jurnal
-
-def _tanggal(nilai, wajib=False, label="Tanggal"):
-    if not nilai and not wajib:
-        return None
-    try:
-        return date.fromisoformat(str(nilai)).isoformat()
-    except ValueError:
-        raise AppError(f"{label} belum benar.") from None
-
 
 def _baca_jurnal(data, usaha_id):
     jenis = teks(data, "jenis") or "umum"

@@ -70,7 +70,11 @@ def font_emoji(gambar):
     fb = FontBuilder(1000, isTTF=True)
     fb.setupGlyphOrder(nama)
     fb.setupCharacterMap(cmap)
-    fb.setupGlyf({n: TTGlyphPen(None).glyph() for n in nama})
+    pena = TTGlyphPen(None)  # tabel glyf tanpa satu pun kontur ditolak browser
+    for i, titik in enumerate([(0, 0), (0, 10), (10, 10), (10, 0)]):
+        (pena.lineTo if i else pena.moveTo)(titik)
+    pena.closePath()
+    fb.setupGlyf({n: pena.glyph() if n == ".notdef" else TTGlyphPen(None).glyph() for n in nama})
     kosong = {".notdef", "u200d", "ufe0f"}
     fb.setupHorizontalMetrics({n: (0 if n in kosong else 1250, 0) for n in nama})
     fb.setupHorizontalHeader(ascent=950, descent=-250)

@@ -305,6 +305,6 @@ def ekspor(id_, nama, bentuk):
     if bentuk not in ("csv", "pdf"):
         raise AppError("Format ekspor tidak didukung.", 404, "tidak_ada")
     tabel = _laporan(usaha, nama)
-    data, tipe = (csv_dari(tabel), "text/csv; charset=utf-8") if bentuk == "csv" else (pdf_dari(tabel), "application/pdf")
+    data, tipe = (csv_dari(tabel), "text/csv") if bentuk == "csv" else (pdf_dari(tabel), "application/pdf")
     berkas = re.sub(r"[^a-z0-9]+", "-", f"{usaha['nama']} {nama} {request.args.get('sampai') or ak.hari_ini()}".lower()).strip("-")
     return Response(data, mimetype=tipe, headers={"Content-Disposition": f'attachment; filename="{berkas}.{bentuk}"'})

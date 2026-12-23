@@ -93,7 +93,7 @@
 .antre .gagal .bar i { background: var(--bahaya); width: 100%; } .antre .gagal small { color: var(--bahaya); }
 .antre small { color: var(--redup); font-size: 12px; }
 .penampil { width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0a1410; color: #fff; }
-.penampil[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.penampil[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
 .penampil header { display: flex; align-items: center; gap: 4px; padding: 8px 12px 8px 24px; }
 .penampil header div { min-width: 0; margin-right: auto; }
 .penampil .ikon { color: rgba(255,255,255,.86); } .penampil .ikon:hover { background: rgba(255,255,255,.14); color: #fff; }

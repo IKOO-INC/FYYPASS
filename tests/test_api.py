@@ -179,7 +179,7 @@ def test_jurnal_tidak_seimbang_ditolak(k, usaha):
     data = jurnal(akun, "1101", "3101", 100)
     data["baris"][1]["kredit"] = 90
     r = k.post(f"/api/usaha/{u}/jurnal", data)
-    assert r.status_code == 422 and "selisih Rp 10" in r.json["error"]
+    assert r.status_code == 422 and "selisih Rp\u00a010" in r.json["error"]
     assert k.get(f"/api/usaha/{u}/jurnal").json == []
 
 

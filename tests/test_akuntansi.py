@@ -127,4 +127,4 @@ def test_validasi_jurnal(baris, potongan):
 
 
 def test_format_rupiah():
-    assert ak.rupiah(1250000) == "Rp 1.250.000" and ak.rupiah(-5000) == "(Rp 5.000)"
+    assert ak.rupiah(1250000) == "Rp\u00a01.250.000" and ak.rupiah(-5000) == "(Rp\u00a05.000)"

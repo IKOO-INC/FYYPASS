@@ -184,6 +184,7 @@ dialog::backdrop { background: rgba(10,22,16,.42); backdrop-filter: blur(6px); -
 .gerbang { min-height: 100dvh; background-image: linear-gradient(rgba(8,20,14,.25), rgba(8,20,14,.25)), url(../img/terasering.jpg); }
 .gerbang::part(content) { box-sizing: border-box; min-height: 100dvh; display: grid; align-items: center; padding: 32px clamp(20px, 8vw, 128px); }
 .gerbang form { width: min(400px, 100%); padding: 40px; border-radius: 28px; display: grid; gap: 20px; --glass-frost: .62; --glass-tint: rgba(8,34,24,.5); --glass-pull: 0; --glass-press: 1; --glass-dome: .5; }
+.gerbang:not([data-renderer='webgl']) form[glass] { background: rgba(8,34,24,.58); }
 .gerbang h1 { font-size: 26px; }
 .gerbang .merek { margin-bottom: 4px; }
 .gerbang .kolom > span { font-size: 13px; }

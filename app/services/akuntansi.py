@@ -113,7 +113,7 @@ def _bulat(nilai):
 
 
 def rupiah(n):
-    teks = "Rp " + f"{abs(n):,}".replace(",", ".")
+    teks = "Rp\u00a0" + f"{abs(n):,}".replace(",", ".")
     return f"({teks})" if n < 0 else teks
 
 

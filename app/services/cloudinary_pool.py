@@ -17,6 +17,9 @@ URUTAN = {"foto": ("a", "b", "c"), "video": ("d", "e", "f", "g")}
 TIPE = {"foto": "image", "video": "video"}
 # Berkas pribadi disimpan sebagai "authenticated": hanya terbuka lewat alamat bertanda tangan dari server.
 HAK = {False: "upload", True: "authenticated"}
+# Batas foto paket gratis, dipakai bila Cloudinary tidak bisa ditanya. Paket lain batasnya lebih longgar.
+BATAS_FOTO = {"byte": 10 * 1024 * 1024, "piksel": 25_000_000}
+_batas = {}  # (basis, cloud) -> (berlaku sampai, batas); diingat selama instance hidup
 
 
 @dataclass(frozen=True)
@@ -88,6 +91,23 @@ class CloudinaryPool:
         param = {"folder": self.FOLDER, "timestamp": int(time.time()), **({"type": HAK[True]} if pribadi else {})}
         return {"slot": slot.huruf, "url": f"{self.basis}/v1_1/{slot.cloud}/{TIPE[jenis]}/upload",
                 "param": {**param, "api_key": slot.kunci, "signature": self._tanda(slot, param)}}
+
+    def batas_foto(self, slot):
+        """Ukuran berkas dan jumlah piksel terbesar yang diterima akun ini, langsung dari Cloudinary."""
+        kunci = (self.basis, slot.cloud)
+        sampai, batas = _batas.get(kunci, (0, None))
+        if time.time() < sampai:
+            return batas
+        try:
+            r = requests.get(f"{self.basis}/v1_1/{slot.cloud}/usage", auth=(slot.kunci, slot.rahasia), timeout=4)
+            info = r.json()["media_limits"]
+            batas, umur = {"byte": int(info["image_max_size_bytes"]), "piksel": int(info["image_max_px"])}, 3600
+            if min(batas.values()) <= 0:
+                raise ValueError
+        except (requests.RequestException, ValueError, KeyError, TypeError):
+            batas, umur = BATAS_FOTO, 300
+        _batas[kunci] = (time.time() + umur, batas)
+        return batas
 
     def sah(self, huruf, public_id, versi, tanda):
         """Pastikan metadata yang dikirim browser benar-benar jawaban dari Cloudinary slot itu."""

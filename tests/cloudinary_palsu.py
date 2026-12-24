@@ -12,6 +12,7 @@ from urllib.parse import parse_qs
 class Palsu:
     def __init__(self, port=0):
         self.rusak, self.berkas, self.log = set(), {}, []
+        self.batas, self.terakhir = {"image_max_size_bytes": 10485760, "image_max_px": 25000000}, None
         luar = self
 
         class H(BaseHTTPRequestHandler):
@@ -35,7 +36,7 @@ class Palsu:
                 slot = self.path.split("/")[2][-1]
                 if slot in luar.rusak:
                     return self.jawab(401, {"error": {"message": "unknown api_key"}})
-                self.jawab(200, {"credits": {"used_percent": 12.5}})
+                self.jawab(200, {"credits": {"used_percent": 12.5}, "media_limits": luar.batas})
 
             def do_POST(self):
                 badan = self.rfile.read(int(self.headers["Content-Length"]))
@@ -47,7 +48,8 @@ class Palsu:
                     for bagian in pesan.iter_parts():
                         nama = re.search(r'name="([^"]+)"', bagian["Content-Disposition"]).group(1)
                         if nama == "file":
-                            ukuran = len(bagian.get_payload(decode=True))
+                            luar.terakhir = bagian.get_payload(decode=True)
+                            ukuran = len(luar.terakhir)
                         else:
                             param[nama] = bagian.get_payload(decode=True).decode()
                 else:
@@ -60,6 +62,8 @@ class Palsu:
                 param.pop("api_key")
                 if luar.tanda(slot, param) != tanda:
                     return self.jawab(401, {"error": {"message": "Invalid Signature"}})
+                if aksi == "upload" and tipe == "image" and ukuran > luar.batas["image_max_size_bytes"]:
+                    return self.jawab(400, {"error": {"message": f"File size too large. Got {ukuran}. Maximum is {luar.batas['image_max_size_bytes']}."}})
                 hak, versi = param.get("type", "upload"), 1700000000 + len(luar.log)
                 if aksi == "destroy":
                     ada = luar.berkas.get((slot, param["public_id"])) == (tipe, hak)

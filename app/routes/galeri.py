@@ -51,7 +51,8 @@ def tanda_tangan():
     pool = CloudinaryPool()
     gagal = [str(s) for s in data.get("gagal") or []]
     slot = pool.slot_berikutnya(data.get("jenis"), gagal)
-    return jsonify(pool.tanda_tangan_upload(slot, data["jenis"], data.get("pribadi") is True))
+    tanda = pool.tanda_tangan_upload(slot, data["jenis"], data.get("pribadi") is True)
+    return jsonify({**tanda, "batas": pool.batas_foto(slot) if data["jenis"] == "foto" else None})
 
 
 @bp.post("/api/media")

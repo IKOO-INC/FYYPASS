@@ -140,6 +140,18 @@ def test_semua_slot_gagal(k, awan, jenis):
     assert r.json["error"] == f"Semua slot {jenis} penuh atau error." and k.get("/api/media").json == []
 
 
+def test_batas_foto_dari_cloudinary(k, awan):
+    minta = lambda jenis, gagal=(): k.post("/api/media/tanda-tangan", {"jenis": jenis, "gagal": list(gagal)}).json["batas"]  # noqa: E731
+    awan.batas = {"image_max_size_bytes": 20971520, "image_max_px": 50000000}
+    assert minta("foto") == {"byte": 20971520, "piksel": 50000000}
+    awan.rusak = {"a", "b"}
+    assert minta("foto")["byte"] == 20971520  # masih diingat
+    assert minta("foto", ["a"]) == {"byte": 10485760, "piksel": 25000000}  # tidak bisa ditanya: batas paket gratis
+    awan.batas = {}
+    assert minta("foto", ["a", "b"])["byte"] == 10485760
+    assert minta("video") is None
+
+
 @pytest.mark.parametrize("kosong", ["", {}, None, {"cloud_name": "awan-a", "api_key": "", "api_secret": ""}])
 def test_slot_tanpa_kunci_dilewati(k, awan, monkeypatch, kosong):
     monkeypatch.setenv("CLAUDINARY_DB", awan.env(a=kosong)["CLAUDINARY_DB"])

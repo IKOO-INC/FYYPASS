@@ -1,5 +1,6 @@
 import { $, Galat, api, coba, cocok, h, ikon, kirim, kolom, kosong, menu, modal, muat, pilih, salin, tanggal, toast, tombol, tombolIkon, ukuran, yakin } from './inti.js';
 import './kerangka.js';
+import { kompres } from './kompres.js';
 import { besar, durasi, mini, ubin, unduhan } from './media.js';
 
 let data = [], jenis = new URLSearchParams(location.search).get('jenis') || 'semua', album = '';
@@ -47,21 +48,26 @@ async function unggahSatu(berkas, isian, lapor) {
   const jenisB = berkas.type.startsWith('video/') ? 'video' : berkas.type.startsWith('image/') ? 'foto' : null;
   if (!jenisB) throw new Galat('Hanya foto dan video yang bisa diunggah.');
   if (!berkas.size) throw new Galat('Berkas kosong.');
-  const gagal = [];
-  let hasil, t, sebab = '';
+  const gagal = [], siap = new Map();  // hasil kompres dipakai lagi bila slot berikutnya punya batas yang sama
+  let hasil, t, sebab = '', dikirim = berkas, ket = '';
   while (!hasil) {
     try { t = await kirim('/api/media/tanda-tangan', { jenis: jenisB, gagal, pribadi }); }
     catch (e) { if (e.kode === 'slot_habis' && sebab) e.message += ` Jawaban terakhir: ${sebab}.`; throw e; }
     const slot = t.slot.toUpperCase();
     lapor(`Slot ${slot}`, 0);
-    try { hasil = await keCloudinary(berkas, t, (p) => lapor(`Slot ${slot}, ${Math.round(p * 100)}%`, p)); }
+    if (t.batas) {
+      const kunciBatas = `${t.batas.byte}/${t.batas.piksel}`;
+      if (!siap.has(kunciBatas)) siap.set(kunciBatas, await kompres(berkas, t.batas, () => lapor('Mengompres foto', 0)));
+      ({ berkas: dikirim, ket } = siap.get(kunciBatas));
+    }
+    try { hasil = await keCloudinary(dikirim, t, (p) => lapor(`Slot ${slot}, ${Math.round(p * 100)}%`, p)); }
     catch (e) { gagal.push(t.slot); sebab = e.message; lapor(`Slot ${slot} gagal, mencoba slot berikutnya`, 0); }
   }
   const meta = { slot: t.slot, jenis: jenisB, public_id: hasil.public_id, version: hasil.version, signature: hasil.signature, url: hasil.url, secure_url: hasil.secure_url,
-    nama: berkas.name.slice(0, 200), ukuran: hasil.bytes || berkas.size, lebar: hasil.width, tinggi: hasil.height, durasi: hasil.duration, format: hasil.format, ...isian };
+    nama: dikirim.name.slice(0, 200), ukuran: hasil.bytes || dikirim.size, lebar: hasil.width, tinggi: hasil.height, durasi: hasil.duration, format: hasil.format, ...isian };
   lapor(`Slot ${t.slot.toUpperCase()}, menyimpan data`, 1);
   for (let coba_ = 0; ; coba_++) {
-    try { return await kirim('/api/media', meta); }
+    try { return { m: await kirim('/api/media', meta), ringkas: ket && `, ${ket}` }; }
     catch (e) { if (e.kode !== 'jaringan' || coba_ > 2) throw e; await new Promise((r) => setTimeout(r, 1500)); }
   }
 }
@@ -72,7 +78,7 @@ function bukaUnggah(awal = []) {
   const alb = h('input', { class: 'isian', value: album, placeholder: 'Tanpa album', list: 'saran-album', maxlength: 60 }), tag = h('input', { class: 'isian', placeholder: 'Pisahkan dengan koma' });
   const daftar = h('ul', { class: 'antre' });
   const lepas = h('label', { class: 'lepas', ondragover: (e) => { e.preventDefault(); lepas.classList.add('jatuh'); }, ondragleave: () => lepas.classList.remove('jatuh'), ondrop: (e) => { e.preventDefault(); lepas.classList.remove('jatuh'); tambah(e.dataTransfer.files); } },
-    ikon('arrow-up-from-bracket'), h('b', {}, 'Pilih foto atau video'), h('span', { class: 'redup kecil' }, 'Boleh lebih dari satu, atau seret berkas ke sini'), masukan);
+    ikon('arrow-up-from-bracket'), h('b', {}, 'Pilih foto atau video'), h('span', { class: 'redup kecil' }, 'Boleh lebih dari satu, atau seret ke sini. Foto yang terlalu besar dikompres otomatis.'), masukan);
   const antrean = [];
   async function jalankan() {
     if (sibuk) return; sibuk = true;
@@ -80,8 +86,8 @@ function bukaUnggah(awal = []) {
     while (antrean.length) {
       const { berkas, el, ket, bar, isian } = antrean.shift();
       try {
-        const m = await unggahSatu(berkas, isian, (teks, p) => { ket.textContent = teks; bar.style.width = `${p * 100}%`; dipakai(); });
-        ket.textContent = `Tersimpan di slot ${m.slot.toUpperCase()}`; bar.style.width = '100%'; sukses++; if (!terkunci) { data.unshift(m); gambar(); }
+        const { m, ringkas } = await unggahSatu(berkas, isian, (teks, p) => { ket.textContent = teks; bar.style.width = `${p * 100}%`; dipakai(); });
+        ket.textContent = `Tersimpan di slot ${m.slot.toUpperCase()}${ringkas}`; bar.style.width = '100%'; sukses++; if (!terkunci) { data.unshift(m); gambar(); }
       } catch (e) { el.classList.add('gagal'); ket.textContent = 'Gagal'; galat.push(e.message); if (!(e instanceof Galat)) console.error(e); }
     }
     sibuk = false;

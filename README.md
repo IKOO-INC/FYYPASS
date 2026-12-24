@@ -44,6 +44,8 @@ Lupa password? Ganti hash-nya di Vercel lalu deploy ulang. Hash baru mengalahkan
 
 Browser meminta tanda tangan ke server, lalu mengirim berkas langsung ke Cloudinary. Kalau satu slot gagal, slot berikutnya dicoba berurutan: A, B, C untuk foto dan D, E, F, G untuk video. Kunci API secret tidak pernah sampai ke browser.
 
+Foto yang melewati batas slot (paket gratis: 10 MB atau 25 megapiksel) dikompres dulu di browser. Batasnya dibaca dari Cloudinary per akun. Mutunya dicari yang tertinggi dan masih muat; dimensi baru dikecilkan bila piksel melewati batas atau mutu 75 pun belum muat. Foto di bawah batas dikirim apa adanya. Foto yang dikompres kehilangan EXIF (tanggal dan lokasi). Gambar animasi dan video tidak dikompres.
+
 ## Galeri pribadi
 
 Buka lewat Galeri lalu **Pribadi**. Selalu meminta password login, dan terkunci lagi setelah 5 menit tidak dipakai. Isinya tidak muncul di galeri biasa, dashboard, maupun pencarian.

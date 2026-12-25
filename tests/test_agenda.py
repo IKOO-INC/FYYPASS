@@ -108,6 +108,36 @@ def test_task_salah_ditolak(k, ubah):
     assert k.post("/api/project", {"nama": "x", **ubah}).status_code == 400
 
 
+def test_task_tergantung_usaha(k, lingkungan):
+    a = k.post("/api/usaha", {"nama": "Usaha A", "jenis": "jasa"}).json
+    b = k.post("/api/usaha", {"nama": "Usaha B", "jenis": "jasa"}).json
+    k.post(f"/api/usaha/{a['id']}/pilih")
+    t1 = k.post("/api/project", {"nama": "Task A", "tenggat": "2026-12-28"}).json
+    assert t1["usaha_id"] == a["id"] and t1["usaha"] == "Usaha A"
+    # Task di usaha A tidak muncul di daftar usaha B.
+    k.post(f"/api/usaha/{b['id']}/pilih")
+    assert k.get("/api/project").json == []
+    assert [x["judul"] for x in k.get("/api/cari?q=task").json] == []
+    # Task yang secara eksplisit ditempatkan di usaha A tetap tercatat sebagai milik A.
+    t2 = k.post("/api/project", {"nama": "Task B", "usaha_id": a["id"]}).json
+    assert t2["usaha"] == "Usaha A"
+    assert k.get("/api/project").json == []
+    # Kembali ke usaha A, task milik A muncul.
+    k.post(f"/api/usaha/{a['id']}/pilih")
+    assert {x["nama"] for x in k.get("/api/project").json} == {"Task A", "Task B"}
+    assert {x["judul"] for x in k.get("/api/cari?q=task").json} == {"Task A", "Task B"}
+    # Task lama yang belum punya usaha tetap muncul di semua usaha.
+    lingkungan.utama()["tasks"].insert_one({"nama": "Task lama", "tenggat": "2026-12-30", "dibuat": "2026-12-01", "rujukan": []})
+    k.post(f"/api/usaha/{b['id']}/pilih")
+    assert {x["nama"] for x in k.get("/api/project").json} == {"Task lama"}
+
+
+def test_catatan_baru_folder_umum(k):
+    c = k.post("/api/catatan", {"judul": "Catatan baru"}).json
+    assert c["folder"] == "Umum"
+    assert k.post("/api/catatan", {"judul": "Di folder lain", "folder": "Klien"}).json["folder"] == "Klien"
+
+
 def test_agenda_dashboard(k, monkeypatch):
     from app.routes import dashboard
     monkeypatch.setattr(dashboard, "hari_ini", lambda: "2026-12-23")

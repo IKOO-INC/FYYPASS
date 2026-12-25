@@ -10,6 +10,7 @@ from ..services.kalender import acara_dalam
 from ..util import publik
 from .galeri import PUBLIK
 from .keuangan import buku_usaha, daftar_usaha
+from .project import _tugas_usaha
 
 bp = Blueprint("dashboard", __name__)
 
@@ -32,7 +33,7 @@ def _agenda(d, hari=7):
     hasil = [{"jenis": "acara", "id": str(e["_id"]), "judul": e["judul"], "warna": e["warna"], "jam": e["jam_mulai"] if m >= awal else "", "tanggal": max(m, awal), "asal": m}
              for e, m, _ in acara_dalam(d["events"], awal, akhir)]
     hasil += [{"jenis": "task", "id": str(t["_id"]), "judul": t["nama"], "ket": t["project"] or t["dari"], "jam": "", "tanggal": t["tenggat"], "terlambat": t["tenggat"] < awal}
-              for t in d["tasks"].find({"status": {"$ne": "selesai"}, "tenggat": {"$gt": "", "$lte": akhir}})]
+              for t in d["tasks"].find({"status": {"$ne": "selesai"}, "tenggat": {"$gt": "", "$lte": akhir}, **_tugas_usaha(session.get("usaha"))})]
     return sorted(hasil, key=lambda x: (x["tanggal"], x["jam"]))[:8]
 
 
@@ -70,7 +71,7 @@ def cari():
     hasil += [{"jenis": "media", "judul": x["nama"], "ket": x["album"] or x["jenis"].capitalize(), "url": f"/galeri#{x['_id']}"}
               for x in d["media"].find({**PUBLIK, **atau("nama", "album", "tag")}).limit(5)]
     hasil += [{"jenis": "task", "judul": x["nama"], "ket": x["project"] or x["dari"], "url": f"/project#{x['_id']}"}
-              for x in d["tasks"].find(atau("nama", "dari", "project", "rincian")).sort("dibuat", -1).limit(5)]
+              for x in d["tasks"].find({"$and": [_tugas_usaha(session.get("usaha")), atau("nama", "dari", "project", "rincian")]}).sort("dibuat", -1).limit(5)]
     hasil += [{"jenis": "acara", "judul": x["judul"], "ket": x["tempat"] or x["mulai"], "url": f"/kalender?tanggal={x['mulai']}#{x['_id']}"}
               for x in d["events"].find(atau("judul", "tempat", "keterangan")).sort("mulai", -1).limit(5)]
     hasil += [{"jenis": "bookmark", "judul": x["judul"], "ket": x["host"], "url": f"/bookmark#{x['_id']}"}

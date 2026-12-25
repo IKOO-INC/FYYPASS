@@ -1,6 +1,6 @@
 import re
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, jsonify, render_template, request, session
 
 from ..errors import AppError
 from ..services.db import db, oid
@@ -10,6 +10,17 @@ from .galeri import PUBLIK
 bp = Blueprint("project", __name__)
 STATUS = ("belum", "jalan", "selesai")
 MAKS_LABEL = 80
+
+
+def usaha_aktif():
+    return session.get("usaha") or ""
+
+
+def _tugas_usaha(usaha_id):
+    """Task milik usaha itu. Task lama yang belum punya usaha tetap tampil di semua usaha."""
+    if not usaha_id:
+        return {}
+    return {"$or": [{"usaha_id": usaha_id}, {"usaha_id": {"$exists": False}}]}
 
 
 @bp.get("/project")
@@ -60,9 +71,10 @@ def _baca_rujukan(data, rincian):
 
 def _lengkapi(tugas):
     """Isi keadaan terbaru tiap rujukan. Media yang sudah pindah ke galeri pribadi tidak membawa alamat berkasnya."""
-    id_ = {j: list({r["id"] for t in tugas for r in t["rujukan"] if r["jenis"] == j}) for j in ("media", "catatan")}
+    id_ = {j: list({r["id"] for t in tugas for r in t.get("rujukan", []) if r["jenis"] == j}) for j in ("media", "catatan")}
     media = {m["_id"]: m for m in db()["media"].find({"_id": {"$in": id_["media"]}})} if id_["media"] else {}
     catatan = {n["_id"]: n for n in db()["notes"].find({"_id": {"$in": id_["catatan"]}}, {"judul": 1, "arsip": 1})} if id_["catatan"] else {}
+    nama_usaha = {str(u["_id"]): u["nama"] for u in db()["businesses"].find()}
 
     def satu(r):
         dok = (media if r["jenis"] == "media" else catatan).get(r["id"])
@@ -72,7 +84,7 @@ def _lengkapi(tugas):
             return {**r, "keadaan": "ada"}
         return {**r, "keadaan": "pribadi"} if dok.get("pribadi") else {**r, "keadaan": "ada", "media": _media(dok)}
 
-    return [{**publik(t), "rujukan": [satu(r) for r in t["rujukan"]]} for t in tugas]
+    return [{**publik(t), "usaha": nama_usaha.get(t.get("usaha_id")) or "", "rujukan": [satu(r) for r in t.get("rujukan", [])]} for t in tugas]
 
 
 # ---------------------------------------------------------------- task
@@ -85,18 +97,24 @@ def _baca(data):
     if mulai and tenggat and tenggat < mulai:
         raise AppError("Tenggat harus setelah tanggal mulai.")
     rincian = teks(data, "rincian", "Rincian", 20_000)
+    usaha_id = teks(data, "usaha_id", maks=60)
+    if usaha_id and not db()["businesses"].find_one({"_id": oid(usaha_id)}):
+        raise AppError("Usaha tidak dikenal.")
     return {"nama": teks(data, "nama", "Nama task", 200, wajib=True), "dari": teks(data, "dari", "Dari siapa", 100), "project": teks(data, "project", "Project", 100),
-            "status": status, "mulai": mulai, "tenggat": tenggat, "rincian": rincian, "rujukan": _baca_rujukan(data, rincian), "diubah": kini()}
+            "status": status, "mulai": mulai, "tenggat": tenggat, "rincian": rincian, "rujukan": _baca_rujukan(data, rincian),
+            "usaha_id": usaha_id, "diubah": kini()}
 
 
 @bp.get("/api/project")
 def daftar():
-    return jsonify(_lengkapi(list(db()["tasks"].find().sort("dibuat", -1))))
+    return jsonify(_lengkapi(list(db()["tasks"].find(_tugas_usaha(usaha_aktif())).sort("dibuat", -1))))
 
 
 @bp.post("/api/project")
 def tambah():
-    dok = {**_baca(isi()), "dibuat": kini()}
+    dok = _baca(isi())
+    dok["usaha_id"] = dok.get("usaha_id") or usaha_aktif()
+    dok["dibuat"] = kini()
     db()["tasks"].insert_one(dok)
     return jsonify(_lengkapi([dok])[0]), 201
 
@@ -110,6 +128,8 @@ def ubah(id_):
         dok = {"status": data["status"], "diubah": kini()}
     else:
         dok = _baca(data)
+        if not dok.get("usaha_id"):
+            dok["usaha_id"] = db()["tasks"].find_one({"_id": id_}, {"usaha_id": 1}).get("usaha_id") or usaha_aktif()
     if not db()["tasks"].update_one({"_id": id_}, {"$set": dok}).matched_count:
         raise AppError("Task tidak ditemukan.", 404, "tidak_ada")
     return jsonify(_lengkapi([db()["tasks"].find_one({"_id": id_})])[0])

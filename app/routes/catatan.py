@@ -44,6 +44,7 @@ def daftar():
 def tambah():
     waktu = kini()
     dok = {"judul": "", "isi": "", "folder": "", "tag": [], "pin": False, "arsip": False, "dibuat": waktu, **_baca(isi()), "diubah": waktu}
+    dok["folder"] = dok.get("folder") or "Umum"  # catatan baru masuk folder Umum
     db()["notes"].insert_one(dok)
     return jsonify(publik(dok)), 201
 

@@ -146,7 +146,7 @@ def pasang(app):
             r.headers["Cache-Control"] = "no-store"
         api = env("CLOUDINARY_API_BASE", "https://api.cloudinary.com") or "https://api.cloudinary.com"
         csp = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; "
-               "img-src 'self' data: blob: https://res.cloudinary.com; media-src 'self' blob: https://res.cloudinary.com; "
+               "worker-src 'self'; img-src 'self' data: blob: https://res.cloudinary.com; media-src 'self' blob: https://res.cloudinary.com; "
                f"connect-src 'self' {api}; base-uri 'none'; form-action 'self'")
         if di_vercel():
             csp += "; frame-ancestors 'none'"

@@ -45,7 +45,10 @@ function keCloudinary(berkas, t, maju) {
 }
 
 async function unggahSatu(berkas, isian, lapor) {
-  const jenisB = berkas.type.startsWith('video/') ? 'video' : berkas.type.startsWith('image/') ? 'foto' : null;
+  // HEIC/HEIF tidak punya tipe MIME di kebanyakan browser, jadi cek nama berkas juga
+  const namaB = (berkas.name || '').toLowerCase();
+  const jenisB = berkas.type.startsWith('video/') || /\.(mp4|mov|webm|avi|mkv)$/.test(namaB) ? 'video'
+    : berkas.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|avif|heic|heif|bmp)$/.test(namaB) ? 'foto' : null;
   if (!jenisB) throw new Galat('Hanya foto dan video yang bisa diunggah.');
   if (!berkas.size) throw new Galat('Berkas kosong.');
   const gagal = [], siap = new Map();  // hasil kompres dipakai lagi bila slot berikutnya punya batas yang sama

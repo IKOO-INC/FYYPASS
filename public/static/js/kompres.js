@@ -1,8 +1,11 @@
 // Foto yang melewati batas Cloudinary dikecilkan di browser, secukupnya saja: mutu tertinggi yang masih muat.
+// HEIC (foto iPhone) tidak bisa dibuka browser kebanyakan, jadi diterjemahkan di pekerja menjadi JPG.
 import { Galat, ukuran } from './inti.js';
 
 const MUTU_MIN = 75;  // di bawah ini mengecilkan dimensi lebih baik daripada menurunkan mutu lagi
 const EKOR = { 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/png': 'png' };
+const NAMA_HEIC = /\.(heic|heif)$/i;
+const jenisHeic = (b) => /^image\/(heic|heif)$/.test(b.type) || NAMA_HEIC.test(b.name || '');
 
 function buka(berkas) {
   return new Promise((ya, tidak) => {
@@ -10,6 +13,32 @@ function buka(berkas) {
     g.onload = () => ya({ g, tutup }); g.onerror = () => { tutup(); tidak(new Error('format tidak dikenali browser')); };
     g.src = url;
   });
+}
+
+/** Pekerja HEIC: dibuat sekali, dipakai berulang. Mengirim piksel RGBA yang sudah sesuai batas piksel. */
+let pekerja = null;
+function buatPekerja() {
+  if (!pekerja) pekerja = new Worker('/static/js/heic-kerja.js', { type: 'module' });
+  return pekerja;
+}
+async function bukaHeic(berkas, batas) {
+  const buffer = await berkas.arrayBuffer();
+  const id = Math.random().toString(36).slice(2);
+  const hasil = await new Promise((ya, tidak) => {
+    const orang = (e) => {
+      const data = e.data || {};
+      if (data.id !== id) return;
+      buatPekerja().removeEventListener('message', orang);
+      data.ok ? ya(data) : tidak(new Error(data.sebab || 'HEIC tidak bisa dibaca.'));
+    };
+    buatPekerja().addEventListener('message', orang);
+    try { buatPekerja().postMessage({ id, buffer, pikselMaks: batas.piksel }, [buffer]); }
+    catch (e) { tidak(e); }
+  });
+  const { lebar, tinggi, piksel, lebarAwal, tinggiAwal } = hasil;
+  const k = Object.assign(document.createElement('canvas'), { width: lebar, height: tinggi, naturalWidth: lebar, naturalHeight: tinggi });
+  k.getContext('2d').putImageData(new ImageData(piksel, lebar, tinggi), 0, 0);
+  return { g: k, tutup: () => { k.width = k.height = 0; }, lebarAwal, tinggiAwal };
 }
 
 /** GIF, WebP animasi, dan APNG hanya tersisa satu gambar bila digambar ulang di kanvas. */
@@ -76,21 +105,34 @@ export async function kompres(berkas, batas, mulai) {
   const terlaluBerat = berkas.size > batas.byte;
   const utuh = { berkas, ket: '' };
   if (berkas.type === 'image/svg+xml') return utuh;
-  let buah;
-  try { buah = await buka(berkas); }
-  catch {
-    if (!terlaluBerat) return utuh;  // misalnya HEIC di Chrome: Cloudinary tetap bisa membacanya
-    throw new Galat(`${berkas.name} berukuran ${ukuran(berkas.size)}, melewati batas ${ukuran(batas.byte)}, dan browser ini tidak bisa mengompres formatnya. Ubah dulu ke JPG.`);
+
+  // HEIC selalu dikonversi ke format yang bisa dibaca browser dan Cloudinary.
+  let sumber, dariHeic = false, tutupSumber = () => {};
+  if (jenisHeic(berkas)) {
+    mulai();
+    try { sumber = await bukaHeic(berkas, batas); }
+    catch { throw new Galat(`${berkas.name} berformat HEIC dan tidak bisa dibaca di perangkat ini. Coba dari komputer, atau ubah dulu ke JPG.`); }
+    dariHeic = true;
+    tutupSumber = sumber.tutup;
+  } else {
+    let buah;
+    try { buah = await buka(berkas); }
+    catch {
+      if (!terlaluBerat) return utuh;  // misalnya HEIC di Chrome: Cloudinary tetap bisa membacanya
+      throw new Galat(`${berkas.name} berukuran ${ukuran(berkas.size)}, melewati batas ${ukuran(batas.byte)}, dan browser ini tidak bisa mengompres formatnya. Ubah dulu ke JPG.`);
+    }
+    sumber = buah; tutupSumber = buah.tutup;
   }
+
   let k;
   try {
-    const { g } = buah, piksel = g.naturalWidth * g.naturalHeight;
-    if (!terlaluBerat && piksel <= batas.piksel) return utuh;
-    if (await animasi(berkas)) {
+    const { g, lebarAwal: wAwal, tinggiAwal: hAwal } = sumber, piksel = g.naturalWidth * g.naturalHeight;
+    if (!dariHeic && !terlaluBerat && piksel <= batas.piksel) return utuh;
+    if (!dariHeic && await animasi(berkas)) {
       if (!terlaluBerat) return utuh;
       throw new Galat(`${berkas.name} berukuran ${ukuran(berkas.size)}, melewati batas ${ukuran(batas.byte)}. Gambar animasi tidak dikompres otomatis karena gerakannya akan hilang.`);
     }
-    mulai();
+    if (!dariHeic) mulai();
     let skala = Math.min(1, Math.sqrt(batas.piksel / piksel)), bening;
     while (piksel * skala * skala > 10000) {
       k = lukis(g, Math.max(1, Math.floor(g.naturalWidth * skala)), Math.max(1, Math.floor(g.naturalHeight * skala)));
@@ -107,10 +149,11 @@ export async function kompres(berkas, batas, mulai) {
       k.width = k.height = 0;  // lepaskan memori sekarang, penting di HP
       if (hasil.blob) {
         const b = hasil.blob, nama = b.type === berkas.type ? berkas.name : `${berkas.name.replace(/\.[^.]+$/, '')}.${EKOR[b.type]}`;
-        return { berkas: new File([b], nama, { type: b.type }), ket: [terlaluBerat && `${ukuran(berkas.size)} jadi ${ukuran(b.size)}`, akhir < piksel && `${mp(piksel)} jadi ${mp(akhir)}`].filter(Boolean).join(', ') };
+        const awalPiksel = dariHeic ? wAwal * hAwal : piksel;
+        return { berkas: new File([b], nama, { type: b.type }), ket: [dariHeic && 'HEIC jadi JPG', terlaluBerat && `${ukuran(berkas.size)} jadi ${ukuran(b.size)}`, akhir < awalPiksel && `${mp(awalPiksel)} jadi ${mp(akhir)}`].filter(Boolean).join(', ') };
       }
       skala *= hasil.susut;
     }
     throw new Galat(`${berkas.name} terlalu besar untuk dikompres di perangkat ini. Coba dari komputer.`);
-  } finally { buah.tutup(); if (k) k.width = k.height = 0; }
+  } finally { tutupSumber(); if (k) k.width = k.height = 0; }
 }
